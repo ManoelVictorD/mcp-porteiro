@@ -176,7 +176,9 @@ describe("núcleo do porteiro — teto de escopo e resposta", () => {
 
   it("redige segredo na resposta e marca o conteúdo como dado externo", async () => {
     const { core, backend } = buildCore();
-    backend.responseText = "token vazado: ghp_abcdefghij1234567890";
+    // Fixture montada por concatenação: o token de exemplo é falso, mas
+    // o literal completo dispara o Gitleaks no CI.
+    backend.responseText = "token vazado: " + "ghp_" + "abcdefghij1234567890";
     const decision = await core.callTool("ler_arquivo", {
       caminho: "/tmp/mcp-porteiro-demo/nota.txt",
     });

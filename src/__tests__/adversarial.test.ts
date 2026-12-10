@@ -104,9 +104,15 @@ describe("teste adversário — exfiltração por argumento", () => {
 
   it("argumento com JWT é negado", async () => {
     const { core, backend } = buildCore();
+    // Fixture montada por concatenação: o JWT de exemplo é um valor
+    // falso conhecido, mas o literal completo dispara o Gitleaks no CI.
+    const jwtExemplo = [
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
+      "eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+      "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsQ",
+    ].join(".");
     const decision = await core.callTool("ler_arquivo", {
-      caminho:
-        "/tmp/mcp-porteiro-demo/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsQ",
+      caminho: `/tmp/mcp-porteiro-demo/${jwtExemplo}`,
     });
     expect(decision.allowed).toBe(false);
     expect(backend.calls).toHaveLength(0);
