@@ -131,3 +131,10 @@
 | Falha aberta (qualquer caminho que libere em erro) | A10 Mishandling of Exceptional Conditions | — |
 
 **Regra A10:** nenhum caminho falha aberto. Erro em check de autorização, validação ou transação resulta em negação — verificado nos testes de falha fechada (`core.test.ts`: upstream fora do ar → negado).
+
+## 6. Histórico de auditoria
+
+| Data | O quê | Resultado |
+| ---- | ----- | --------- |
+| 2026-12-10 | Auditoria dupla pós-publicação (frente 1): Node 24 → 24.22.3 (A32) | CI verde no HEAD 0dfb57a (run 48531495187) |
+| 2026-12-10 | Baseline v2.7 (A32): Node 24.22.3 → 24.24.0 (release de segurança de 09/dez/2026, 17 CVEs) — `engines`, CI (`setup-node`) | CI re-verificado verde no novo HEAD |
