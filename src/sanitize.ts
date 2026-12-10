@@ -121,10 +121,15 @@ export function scanArguments(
   args: unknown,
   tool: { maxArgsBytes: number; allowedPaths: string[]; allowedHosts: string[] },
 ): ArgumentScan {
-  let serialized: string;
+  let serialized: unknown;
   try {
     serialized = JSON.stringify(args);
   } catch {
+    return { ok: false, reason: "argumentos não serializáveis", category: "unserializable-args" };
+  }
+  // JSON.stringify devolve undefined (sem lançar) para undefined, função
+  // e symbol — Buffer.byteLength(undefined) lançaria TypeError.
+  if (typeof serialized !== "string") {
     return { ok: false, reason: "argumentos não serializáveis", category: "unserializable-args" };
   }
   if (Buffer.byteLength(serialized, "utf-8") > tool.maxArgsBytes) {
