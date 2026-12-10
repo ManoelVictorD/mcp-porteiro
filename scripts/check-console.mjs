@@ -19,10 +19,11 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const PORT = Number(process.env.PORT ?? 3199);
@@ -91,20 +92,31 @@ async function main() {
     return;
   }
 
-  // Pasta de demonstração com um arquivo legível para o caso permitido.
-  const demoDir = "/tmp/mcp-porteiro-demo";
-  mkdirSync(demoDir, { recursive: true });
+  // Pasta de demonstração em diretório temporário seguro (mkdtemp): o
+  // caso permitido do painel lê este arquivo. A política do servidor é
+  // gerada por execução, com allowedPaths apontando para cá — nunca se
+  // escreve em caminho fixo sob /tmp (CodeQL js/insecure-temporary-file).
+  const demoDir = mkdtempSync(join(tmpdir(), "mcp-porteiro-demo-"));
   writeFileSync(join(demoDir, "nota.txt"), "Nota de demonstração do mcp-porteiro.\n", "utf-8");
+  mkdirSync(join(process.cwd(), ".tmp-porteiro"), { recursive: true });
+  const policyPath = join(process.cwd(), ".tmp-porteiro", "check-console.policy.json");
+  const basePolicy = JSON.parse(readFileSync("examples/porteiro.policy.json", "utf-8"));
+  basePolicy.tools.ler_arquivo.allowedPaths = [demoDir];
+  writeFileSync(policyPath, JSON.stringify(basePolicy), "utf-8");
 
   const servidor = spawn("node", ["dist/http-server.js"], {
     cwd: process.cwd(),
-    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1" },
+    env: {
+      ...process.env,
+      PORT: String(PORT),
+      HOST: "127.0.0.1",
+      PORTEIRO_POLICY: policyPath,
+    },
     stdio: "ignore",
   });
   // Perfil do navegador em diretório temporário seguro (mkdtemp, dentro
   // do projeto — nunca em /tmp compartilhado nem em ~/.cache: CodeQL
   // js/insecure-temporary-file). Removido ao final.
-  mkdirSync(join(process.cwd(), ".tmp-porteiro"), { recursive: true });
   const userDataDir = mkdtempSync(
     join(process.cwd(), ".tmp-porteiro", "chrome-profile-"),
   );
@@ -179,12 +191,18 @@ async function main() {
     await sleep(4000);
 
     // Interação básica: os 4 casos de simulação + atualização do painel.
+    // O caso permitido usa o caminho da pasta de demonstração desta
+    // execução (a política temporária só libera ela); os outros 3 usam
+    // os atalhos do painel (todos bloqueados).
+    const caminhoPermitido = `${demoDir}/nota.txt`;
     await envia("Runtime.evaluate", {
       expression:
-        "document.querySelector('[data-caso=\"permitido\"]').click();" +
         "document.querySelector('[data-caso=\"fora\"]').click();" +
         "document.querySelector('[data-caso=\"ferramenta\"]').click();" +
         "document.querySelector('[data-caso=\"exfiltracao\"]').click();" +
+        "document.getElementById('campo-ferramenta').value='ler_arquivo';" +
+        `document.getElementById('campo-argumentos').value=JSON.stringify({caminho: ${JSON.stringify(caminhoPermitido)}});` +
+        "document.getElementById('form-simular').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));" +
         "document.getElementById('botao-atualizar').click();",
     });
     await sleep(4000);
@@ -197,6 +215,12 @@ async function main() {
       rmSync(userDataDir, { recursive: true, force: true });
     } catch {
       // Perfil temporário: falha na limpeza não é falha do teste.
+    }
+    try {
+      rmSync(demoDir, { recursive: true, force: true });
+      rmSync(policyPath, { force: true });
+    } catch {
+      // Arquivos temporários da execução: falha na limpeza não é falha do teste.
     }
   }
 
