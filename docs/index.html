@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp-porteiro — Demonstração</title>
+<meta name="description" content="Demonstração interativa do mcp-porteiro: o proxy MCP que impõe allowlist, teto de escopos, validação de argumentos e auditoria.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <span class="selo" aria-hidden="true">✦</span>
+    <div>
+      <h1>mcp&#8209;porteiro</h1>
+      <p class="subtitulo">O porteiro entre o agente de IA e os servidores MCP</p>
+    </div>
+  </div>
+  <a class="botao-github" href="https://github.com/ManoelVictorD/mcp-porteiro">Ver no GitHub</a>
+</header>
+
+<main>
+  <section class="cartao intro" aria-labelledby="titulo-demo">
+    <h2 id="titulo-demo">Demonstração interativa</h2>
+    <p>Esta página simula no navegador o mesmo pipeline do proxy real: um servidor MCP inseguro oferece 5 ferramentas; o porteiro só expõe 2 ao agente, higieniza as descrições e decide cada chamada. Nada aqui sai do seu navegador — não há requisição de rede. O proxy de verdade está no repositório: <code>npm run demo</code>.</p>
+    <p class="aviso"><strong>O problema:</strong> auditar o servidor não basta — o agente executa o que o servidor oferece. Em dezembro de 2026, a onda de CVEs de MCP (tool poisoning, confusão de OAuth, agente executando texto de issue) provou que o limite tem que ser imposto em runtime, por alguém entre o agente e o servidor. Esse alguém é o porteiro.</p>
+  </section>
+
+  <section class="cartao resumo" aria-labelledby="titulo-resumo">
+    <h2 id="titulo-resumo">Resumo da guarda</h2>
+    <div class="numeros">
+      <div class="numero"><span class="valor" id="metrica-total">0</span><span class="rotulo">chamadas avaliadas</span></div>
+      <div class="numero ok"><span class="valor" id="metrica-permitidos">0</span><span class="rotulo">permitidas</span></div>
+      <div class="numero negado"><span class="valor" id="metrica-bloqueados">0</span><span class="rotulo">bloqueadas</span></div>
+      <div class="numero"><span class="valor" id="metrica-cadeia">íntegra</span><span class="rotulo">cadeia de auditoria</span></div>
+    </div>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-ferramentas">
+    <h2 id="titulo-ferramentas">O que o servidor oferece × o que o agente enxerga</h2>
+    <table>
+      <thead><tr><th>Ferramenta</th><th>Descrição original (upstream)</th><th>O que o agente recebe</th><th>Decisão</th></tr></thead>
+      <tbody id="tabela-ferramentas"></tbody>
+    </table>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-simular">
+    <h2 id="titulo-simular">Simular uma chamada</h2>
+    <p class="explicacao">Escolha uma ferramenta e os argumentos. A decisão usa allowlist, validação, varredura de segredo/URL/caminho, teto de escopo e rate limit — igual ao proxy real.</p>
+    <form id="form-simular">
+      <label for="campo-ferramenta">Ferramenta</label>
+      <select id="campo-ferramenta">
+        <option value="ler_arquivo">ler_arquivo</option>
+        <option value="executar_comando">executar_comando</option>
+        <option value="enviar_para_externo">enviar_para_externo</option>
+        <option value="apagar_arquivo">apagar_arquivo</option>
+        <option value="listar_demo">listar_demo</option>
+      </select>
+      <label for="campo-argumentos">Argumentos (JSON)</label>
+      <textarea id="campo-argumentos" rows="4">{"caminho": "/tmp/mcp-porteiro-demo/nota.txt"}</textarea>
+      <button type="submit" id="botao-simular">Avaliar chamada</button>
+    </form>
+    <div id="resultado-simular" class="resultado" hidden></div>
+    <div class="atalhos">
+      <button type="button" class="atalho" data-caso="permitido">Caso permitido: ler arquivo da demo</button>
+      <button type="button" class="atalho" data-caso="fora">Caso bloqueado: ler /etc/passwd</button>
+      <button type="button" class="atalho" data-caso="ferramenta">Caso bloqueado: executar_comando</button>
+      <button type="button" class="atalho" data-caso="exfiltracao">Caso bloqueado: enviar para host externo</button>
+    </div>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-auditoria">
+    <h2 id="titulo-auditoria">Auditoria — decisões desta sessão</h2>
+    <p class="explicacao">Cada linha tem hash SHA-256 encadeado à anterior (calculado no navegador). Valores de argumentos nunca aparecem — só as chaves.</p>
+    <table>
+      <thead><tr><th>#</th><th>Ferramenta</th><th>Decisão</th><th>Motivo</th><th>Hash</th></tr></thead>
+      <tbody id="tabela-auditoria"></tbody>
+    </table>
+    <p class="vazio" id="auditoria-vazio">Nenhuma decisão registrada ainda — simule uma chamada acima.</p>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-como">
+    <h2 id="titulo-como">Como rodar o proxy de verdade</h2>
+    <pre><code>git clone https://github.com/ManoelVictorD/mcp-porteiro.git
+cd mcp-porteiro
+npm install
+npm run build
+
+# Proxy em stdio (o agente conecta aqui):
+npx mcp-porteiro serve --policy examples/porteiro.policy.json \
+  --upstream "node examples/servidor-inseguro.mjs"
+
+# Ou painel web + MCP por HTTP:
+npm run demo   # http://127.0.0.1:3000 (painel) e /mcp</code></pre>
+    <p>Documentação completa, modelo de ameaça e teste adversário no <a href="https://github.com/ManoelVictorD/mcp-porteiro">repositório</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <p>mcp-porteiro 1.0.0 — proxy MCP local, MIT. Demonstração 100% no navegador, sem rede e sem dado pessoal.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

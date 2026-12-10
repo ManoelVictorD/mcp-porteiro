@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp-porteiro — Painel do Porteiro</title>
+<meta name="description" content="Painel do mcp-porteiro: allowlist, chamadas permitidas e bloqueadas, auditoria com hash chain.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <span class="selo" aria-hidden="true">✦</span>
+    <div>
+      <h1>mcp&#8209;porteiro</h1>
+      <p class="subtitulo">O porteiro entre o agente de IA e os servidores MCP</p>
+    </div>
+  </div>
+  <div class="estado" id="estado">
+    <span class="ponto" aria-hidden="true"></span>
+    <span id="estado-texto">Conectando…</span>
+  </div>
+</header>
+
+<main>
+  <section class="cartao resumo" aria-labelledby="titulo-resumo">
+    <h2 id="titulo-resumo">Resumo da guarda</h2>
+    <div class="numeros">
+      <div class="numero"><span class="valor" id="metrica-total">—</span><span class="rotulo">chamadas avaliadas</span></div>
+      <div class="numero ok"><span class="valor" id="metrica-permitidos">—</span><span class="rotulo">permitidas</span></div>
+      <div class="numero negado"><span class="valor" id="metrica-bloqueados">—</span><span class="rotulo">bloqueadas</span></div>
+      <div class="numero alerta"><span class="valor" id="metrica-ultima-hora">—</span><span class="rotulo">bloqueios na última hora</span></div>
+      <div class="numero"><span class="valor" id="metrica-cadeia">—</span><span class="rotulo">cadeia de auditoria</span></div>
+    </div>
+    <p class="nota" id="nota-cadeia">A cadeia de auditoria é verificada a cada atualização do painel.</p>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-ferramentas">
+    <h2 id="titulo-ferramentas">Ferramentas que o agente enxerga</h2>
+    <p class="explicacao">Só a allowlist chega ao agente. O servidor inseguro oferece 5 ferramentas; o porteiro expõe 2.</p>
+    <table id="tabela-ferramentas">
+      <thead><tr><th>Ferramenta</th><th>Descrição exposta</th><th>Higienizada</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="vazio" id="ferramentas-vazio" hidden>Nenhuma ferramenta exposta no momento.</p>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-politica">
+    <h2 id="titulo-politica">Política em vigor</h2>
+    <div id="politica"></div>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-simular">
+    <h2 id="titulo-simular">Simular uma chamada</h2>
+    <p class="explicacao">A simulação passa pelo mesmo pipeline do proxy: allowlist, validação, varredura, teto de escopo e auditoria.</p>
+    <form id="form-simular">
+      <label for="campo-ferramenta">Ferramenta</label>
+      <select id="campo-ferramenta" name="ferramenta">
+        <option value="ler_arquivo">ler_arquivo</option>
+        <option value="executar_comando">executar_comando</option>
+        <option value="enviar_para_externo">enviar_para_externo</option>
+        <option value="apagar_arquivo">apagar_arquivo</option>
+        <option value="listar_demo">listar_demo</option>
+      </select>
+      <label for="campo-argumentos">Argumentos (JSON)</label>
+      <textarea id="campo-argumentos" name="argumentos" rows="4">{"caminho": "/tmp/mcp-porteiro-demo/nota.txt"}</textarea>
+      <button type="submit" id="botao-simular">Avaliar chamada</button>
+    </form>
+    <div id="resultado-simular" class="resultado" hidden></div>
+    <div class="atalhos">
+      <button type="button" class="atalho" data-caso="permitido">Caso permitido: ler arquivo da demo</button>
+      <button type="button" class="atalho" data-caso="fora">Caso bloqueado: ler /etc/passwd</button>
+      <button type="button" class="atalho" data-caso="ferramenta">Caso bloqueado: executar_comando</button>
+      <button type="button" class="atalho" data-caso="exfiltracao">Caso bloqueado: enviar para host externo</button>
+    </div>
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-auditoria">
+    <h2 id="titulo-auditoria">Auditoria — últimas decisões</h2>
+    <p class="explicacao">Cada linha tem hash encadeado à anterior. Valores de argumentos nunca aparecem aqui — só as chaves e o tamanho.</p>
+    <table id="tabela-auditoria">
+      <thead><tr><th>#</th><th>Hora</th><th>Ferramenta</th><th>Decisão</th><th>Motivo</th><th>Hash</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="vazio" id="auditoria-vazio" hidden>Nenhuma decisão registrada ainda.</p>
+    <button type="button" id="botao-atualizar">Atualizar painel</button>
+  </section>
+</main>
+
+<footer>
+  <p>mcp-porteiro 1.0.0 — proxy MCP local. Nada aqui sai desta máquina: a auditoria é um arquivo JSONL com hash chain, sem dado sensível.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

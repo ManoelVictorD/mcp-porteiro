@@ -1,0 +1,41 @@
+{
+    "defaultDeny": true,
+    "maxResponseBytes": 1048576,
+    "tools": {
+        "ler_arquivo": {
+            "allowedHosts": [],
+            "allowedPaths": [
+                "/tmp/mcp-porteiro-demo/"
+            ],
+            "args": {
+                "caminho": {
+                    "maxLength": 500,
+                    "required": true,
+                    "type": "string"
+                }
+            },
+            "maxArgsBytes": 4096,
+            "maxScope": "read",
+            "rateLimitPerMinute": 120,
+            "reason": "Leitura restrita \u00e0 pasta de demonstra\u00e7\u00e3o; o resto do sistema fica fora do alcance do agente.",
+            "scopes": [
+                "read"
+            ]
+        },
+        "listar_demo": {
+            "allowedHosts": [],
+            "allowedPaths": [],
+            "args": {},
+            "maxArgsBytes": 1024,
+            "maxScope": "read",
+            "rateLimitPerMinute": 120,
+            "reason": "Listagem da pasta de demonstra\u00e7\u00e3o, sem argumentos.",
+            "scopes": [
+                "read"
+            ]
+        }
+    },
+    "upstream": "servidor-inseguro (exemplo)",
+    "upstreamTimeoutMs": 30000,
+    "version": 1
+}

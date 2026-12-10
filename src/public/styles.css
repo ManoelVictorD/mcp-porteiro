@@ -1,0 +1,167 @@
+/* mcp-porteiro — identidade visual própria (porteiro clássico).
+   Paleta: oxblood #6E1423, carvão-ameixa #221A26, pergaminho #F6F1E7,
+   cobre #B4652A, papel #FFFDF8. Tipografia: Georgia (exibição) + system-ui.
+   Nada de navy/teal/âmbar da Armadaine, nada de visual genérico de "IA". */
+:root {
+  --oxblood: #6e1423;
+  --oxblood-escuro: #4c0d18;
+  --carvao: #221a26;
+  --pergaminho: #f6f1e7;
+  --papel: #fffdf8;
+  --cobre: #b4652a;
+  --linha: #e0d5c0;
+  --texto: #2b2226;
+  --muted: #6d5f63;
+  --verde: #2f6b3a;
+  --vermelho: #8f1d2c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--pergaminho);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.55;
+}
+.topo {
+  background: var(--carvao);
+  color: var(--pergaminho);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 4px solid var(--cobre);
+}
+.marca { display: flex; align-items: center; gap: 0.9rem; }
+.selo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--cobre);
+  border-radius: 50%;
+  color: var(--cobre);
+  font-size: 1.5rem;
+}
+h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.9rem;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+.subtitulo { margin: 0; color: #cbbfae; font-size: 0.95rem; }
+.estado {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #4a3f47;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+}
+.ponto { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--cobre); }
+.estado.ok .ponto { background: #7fb069; }
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.cartao {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 1px 3px rgba(34, 26, 38, 0.08);
+}
+h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--oxblood);
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+}
+.explicacao { color: var(--muted); margin-top: 0; }
+.numeros { display: flex; flex-wrap: wrap; gap: 1rem; }
+.numero {
+  flex: 1 1 140px;
+  border-left: 4px solid var(--cobre);
+  padding-left: 0.75rem;
+}
+.numero .valor { display: block; font-family: Georgia, serif; font-size: 1.9rem; color: var(--carvao); }
+.numero .rotulo { font-size: 0.85rem; color: var(--muted); }
+.numero.ok { border-color: var(--verde); }
+.numero.negado { border-color: var(--vermelho); }
+.numero.alerta { border-color: var(--cobre); }
+.nota { font-size: 0.85rem; color: var(--muted); margin-bottom: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--linha); vertical-align: top; }
+th { font-family: Georgia, serif; color: var(--oxblood); }
+td code, .resultado code { font-family: ui-monospace, "Cascadia Mono", monospace; font-size: 0.85em; }
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.pill.permitido { background: #e2efe4; color: var(--verde); }
+.pill.bloqueado { background: #f6dfe1; color: var(--vermelho); }
+.pill.sim { background: #f3e3d3; color: var(--cobre); }
+.pill.nao { background: #ece7e0; color: var(--muted); }
+form { display: grid; gap: 0.5rem; max-width: 640px; }
+label { font-weight: 600; }
+select, textarea {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--texto);
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  background: var(--oxblood);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.6rem 1.1rem;
+  font-weight: 600;
+  justify-self: start;
+}
+button:hover { background: var(--oxblood-escuro); }
+.atalhos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.atalho {
+  background: transparent;
+  color: var(--oxblood);
+  border: 1px solid var(--oxblood);
+  font-weight: 500;
+  padding: 0.4rem 0.8rem;
+}
+.atalho:hover { background: #f3e7e9; }
+.resultado {
+  margin-top: 1rem;
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--cobre);
+  border-radius: 6px;
+  padding: 0.8rem 1rem;
+  background: var(--pergaminho);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.resultado.permitido { border-left-color: var(--verde); }
+.resultado.bloqueado { border-left-color: var(--vermelho); }
+.vazio { color: var(--muted); }
+#politica dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; margin: 0; }
+#politica dt { font-weight: 600; color: var(--oxblood); }
+#politica dd { margin: 0; }
+footer { max-width: 1080px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: 0.85rem; }
+@media (max-width: 640px) {
+  h1 { font-size: 1.5rem; }
+  .cartao { padding: 1rem; }
+  #politica dl { grid-template-columns: 1fr; }
+}

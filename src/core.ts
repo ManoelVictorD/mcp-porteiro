@@ -1,0 +1,250 @@
+/**
+ * Núcleo do porteiro — o pipeline de decisão de cada chamada.
+ *
+ * Ordem (falha fechada: a primeira negação vence e nada chega ao upstream):
+ *  1. ferramenta na allowlist? (fora = negado)
+ *  2. rate limit por ferramenta (M2)
+ *  3. validação declarativa dos argumentos (schema da política, A9/M1)
+ *  4. varredura de segurança dos argumentos (segredo, URL, caminho, injeção)
+ *  5. teto de escopo (o argumento não pode pedir além do teto da ferramenta)
+ *  6. chamada ao upstream com timeout (A20) + teto de resposta (M3)
+ *  7. redação de segredos na resposta + marcação de dado não confiável (M4)
+ *  8. auditoria de TUDO (permitido e bloqueado), com hash chain
+ *
+ * O núcleo não conhece transporte: serve stdio, Streamable HTTP e a
+ * ponte do painel com o mesmo pipeline.
+ */
+
+import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
+import { AuditLog } from "./audit.js";
+import type { ToolBackend } from "./backend.js";
+import { buildArgsSchema, SCOPE_RISK, type PorteiraPolicy, type Scope } from "./policy.js";
+import { RateLimiter } from "./ratelimit.js";
+import {
+  redactSecrets,
+  sanitizeDescription,
+  scanArguments,
+  UNTRUSTED_DATA_MARKER,
+} from "./sanitize.js";
+
+export type Decision =
+  | { allowed: true; result: CallToolResult; redactions: number }
+  | { allowed: false; reason: string; category: string; retryAfterSeconds?: number };
+
+export interface ExposedTool extends Tool {
+  /** A descrição foi higienizada (alguma frase removida)? */
+  sanitized: boolean;
+  /** Categorias removidas da descrição original. */
+  removedCategories: string[];
+}
+
+function argKeysOf(args: unknown): string[] {
+  if (isRecord(args)) {
+    return Object.keys(args).sort();
+  }
+  return [];
+}
+
+/** Guarda de tipo: objeto plano (não array, não nulo). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function argBytesOf(args: unknown): number {
+  try {
+    return Buffer.byteLength(JSON.stringify(args), "utf-8");
+  } catch {
+    return 0;
+  }
+}
+
+/** Escopos que uma chamada pede, inferidos dos argumentos (heurística declarada). */
+function requestedScopes(args: Record<string, unknown>): Scope[] {
+  const scopes = new Set<Scope>(["read"]);
+  const text = JSON.stringify(args).toLowerCase();
+  if (/\b(delete|remove|apagar|excluir|drop)\b/.test(text)) scopes.add("delete");
+  if (/\b(write|save|update|create|escrever|salvar|criar)\b/.test(text)) scopes.add("write");
+  if (/https?:\/\//.test(text)) scopes.add("network");
+  if (/\b(exec|command|comando|shell|spawn)\b/.test(text)) scopes.add("exec");
+  return [...scopes];
+}
+
+export class PorteiraCore {
+  private readonly policy: PorteiraPolicy;
+  private readonly backend: ToolBackend;
+  private readonly audit: AuditLog;
+  private readonly limiter: RateLimiter;
+  private upstreamTools: Tool[] | null = null;
+
+  constructor(policy: PorteiraPolicy, backend: ToolBackend, audit: AuditLog) {
+    this.policy = policy;
+    this.backend = backend;
+    this.audit = audit;
+    this.limiter = new RateLimiter();
+  }
+
+  getPolicy(): PorteiraPolicy {
+    return this.policy;
+  }
+
+  getAudit(): AuditLog {
+    return this.audit;
+  }
+
+  /**
+   * Lista as ferramentas que o agente pode ver: só a allowlist, com
+   * descrições higienizadas. Ferramenta do upstream fora da allowlist
+   * NUNCA aparece — o agente nem sabe que ela existe.
+   */
+  async listExposedTools(): Promise<ExposedTool[]> {
+    const upstream = await this.ensureUpstreamTools();
+    const exposed: ExposedTool[] = [];
+    for (const tool of upstream) {
+      const policy = this.policy.tools[tool.name];
+      if (policy === undefined) continue;
+      const sanitized = sanitizeDescription(tool.description ?? "");
+      exposed.push({
+        ...tool,
+        description: sanitized.text,
+        sanitized: sanitized.sanitized,
+        removedCategories: sanitized.removedCategories,
+      });
+    }
+    this.audit.record({
+      event: "lista-ferramentas",
+      decision: "permitido",
+      reason: `${String(exposed.length)} ferramenta(s) exposta(s) de ${String(upstream.length)} no upstream`,
+    });
+    return exposed;
+  }
+
+  private async ensureUpstreamTools(): Promise<Tool[]> {
+    if (this.upstreamTools === null) {
+      this.upstreamTools = await this.backend.listTools();
+    }
+    return this.upstreamTools;
+  }
+
+  /** Executa o pipeline de decisão para uma chamada de ferramenta. */
+  async callTool(name: string, args: unknown): Promise<Decision> {
+    const started = Date.now();
+    const keys = argKeysOf(args);
+    const bytes = argBytesOf(args);
+    const deny = (reason: string, category: string, retryAfterSeconds?: number): Decision => {
+      this.audit.record({
+        event: "chamada",
+        decision: "bloqueado",
+        tool: name,
+        reason,
+        argKeys: keys,
+        argBytes: bytes,
+        durationMs: Date.now() - started,
+      });
+      const decision: Extract<Decision, { allowed: false }> = {
+        allowed: false,
+        reason,
+        category,
+      };
+      if (retryAfterSeconds !== undefined) {
+        decision.retryAfterSeconds = retryAfterSeconds;
+      }
+      return decision;
+    };
+
+    const toolPolicy = this.policy.tools[name];
+    if (toolPolicy === undefined) {
+      return deny("ferramenta fora da allowlist", "not-in-allowlist");
+    }
+
+    const rate = this.limiter.check(name, toolPolicy.rateLimitPerMinute);
+    if (!rate.allowed) {
+      return deny("limite de chamadas por minuto atingido", "rate-limit", rate.retryAfterSeconds);
+    }
+
+    const argsObject: Record<string, unknown> = isRecord(args) ? args : {};
+    if (!isRecord(args) && args !== null && typeof args === "object") {
+      return deny("argumentos devem ser um objeto", "invalid-args-shape");
+    }
+
+    const schema = buildArgsSchema(toolPolicy);
+    const parsed = schema.safeParse(argsObject);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return deny(
+        `argumento inválido: ${first?.path.join(".") || "argumentos"} — ${first?.message ?? "formato inválido"}`,
+        "schema-validation",
+      );
+    }
+
+    const scan = scanArguments(argsObject, toolPolicy);
+    if (!scan.ok) {
+      return deny(scan.reason ?? "argumento rejeitado pela varredura de segurança", scan.category ?? "arg-scan");
+    }
+
+    // Teto de escopo: a chamada não pode pedir além do teto da ferramenta.
+    const ceiling = toolPolicy.maxScope;
+    if (ceiling !== undefined) {
+      const requested = requestedScopes(argsObject);
+      const over = requested.filter((s) => SCOPE_RISK[s] > SCOPE_RISK[ceiling]);
+      if (over.length > 0) {
+        return deny(`chamada pede escopo acima do teto (${over.join(", ")} > ${ceiling})`, "scope-ceiling");
+      }
+    }
+
+    // Chamada ao upstream com timeout (A20) — falha fechada em erro/timeout.
+    let result: CallToolResult;
+    try {
+      const timeout = new Promise<never>((_resolve, reject) => {
+        setTimeout(() => {
+          reject(new Error("Tempo esgotado na chamada ao upstream."));
+        }, this.policy.upstreamTimeoutMs);
+      });
+      result = await Promise.race([
+        this.backend.callTool(name, parsed.data),
+        timeout,
+      ]);
+    } catch {
+      return deny("falha ao chamar o servidor upstream", "upstream-error");
+    }
+
+    // Teto de resposta (M3): nunca devolver dataset inteiro.
+    let serialized: string;
+    try {
+      serialized = JSON.stringify(result);
+    } catch {
+      return deny("resposta do upstream não serializável", "upstream-bad-response");
+    }
+    if (Buffer.byteLength(serialized, "utf-8") > this.policy.maxResponseBytes) {
+      return deny("resposta do upstream acima do teto de tamanho", "response-too-large");
+    }
+
+    // Resposta higienizada: segredo redigido + dado marcado como não confiável.
+    let redactions = 0;
+    const cleaned = result.content.map((block) => {
+      if (block.type === "text") {
+        const redacted = redactSecrets(block.text);
+        redactions += redacted.redactions;
+        return { ...block, text: redacted.text };
+      }
+      return block;
+    });
+    const finalResult: CallToolResult = {
+      ...result,
+      content: [
+        { type: "text", text: UNTRUSTED_DATA_MARKER },
+        ...cleaned,
+      ],
+    };
+
+    this.audit.record({
+      event: "chamada",
+      decision: "permitido",
+      tool: name,
+      reason: redactions > 0 ? `permitida com ${String(redactions)} redação(ões) de segredo na resposta` : "permitida",
+      argKeys: keys,
+      argBytes: bytes,
+      durationMs: Date.now() - started,
+    });
+    return { allowed: true, result: finalResult, redactions };
+  }
+}
