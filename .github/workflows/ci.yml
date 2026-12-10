@@ -40,7 +40,7 @@ jobs:
       - name: Setup Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24"
+          node-version: "24.22.3"
           cache: npm
       - name: Instalar dependências
         run: npm ci
@@ -83,7 +83,7 @@ jobs:
       - name: Setup Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24"
+          node-version: "24.22.3"
           cache: npm
       - name: Instalar dependências
         run: npm ci
@@ -111,7 +111,7 @@ jobs:
       - name: Setup Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24"
+          node-version: "24.22.3"
           cache: npm
       - name: Instalar dependências
         run: npm ci
@@ -177,7 +177,7 @@ jobs:
       - name: Setup Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24"
+          node-version: "24.22.3"
           cache: npm
       - name: Instalar dependências
         run: npm ci
@@ -200,3 +200,4 @@ jobs:
           persist-credentials: false
       - name: Verificar lockfile
         uses: github/gh-actions-lock@5fa07d19c267d19e29f4341f10fdf7f516375038 # verify/v0.5.1
+
