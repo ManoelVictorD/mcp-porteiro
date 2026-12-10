@@ -14,7 +14,14 @@
  * Variáveis: PORT (padrão 3199), CHROME_BIN (caminho do headless shell).
  */
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -94,6 +101,13 @@ async function main() {
     env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1" },
     stdio: "ignore",
   });
+  // Perfil do navegador em diretório temporário seguro (mkdtemp, dentro
+  // do projeto — nunca em /tmp compartilhado nem em ~/.cache: CodeQL
+  // js/insecure-temporary-file). Removido ao final.
+  mkdirSync(join(process.cwd(), ".tmp-porteiro"), { recursive: true });
+  const userDataDir = mkdtempSync(
+    join(process.cwd(), ".tmp-porteiro", "chrome-profile-"),
+  );
   let chrome = null;
   const mensagens = [];
   try {
@@ -106,7 +120,7 @@ async function main() {
         "--no-sandbox",
         "--disable-gpu",
         `--remote-debugging-port=${DEBUG_PORT}`,
-        "--user-data-dir=" + join(homedir(), ".cache", "mcp-porteiro-console-check"),
+        "--user-data-dir=" + userDataDir,
         "about:blank",
       ],
       { stdio: "ignore" },
@@ -179,6 +193,11 @@ async function main() {
   } finally {
     if (chrome !== null) chrome.kill("SIGTERM");
     servidor.kill("SIGTERM");
+    try {
+      rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // Perfil temporário: falha na limpeza não é falha do teste.
+    }
   }
 
   if (mensagens.length === 0) {
