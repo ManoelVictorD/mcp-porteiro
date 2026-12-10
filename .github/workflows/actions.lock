@@ -18,10 +18,18 @@ workflows:
     '.github/workflows/secret-scan.yml':
         - 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803'
         - 'trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71'
+    '.github/workflows/zap.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+        - 'zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25'
 dependencies:
     'actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3':
         ref: 'v6.0.0'
         commit: 'sha1-1af3b93b6815bc44a9784bd300feb67ff0d1eeb3'
+        owner_id: 44036562
+        repo_id: 197814629
+    'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
     'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803':
@@ -75,3 +83,8 @@ dependencies:
         commit: 'sha1-4ef51f69ca6347aaa76a5e64a87eac9c0c909f71'
         owner_id: 79229934
         repo_id: 77726177
+    'zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25':
+        ref: 'v0.15.0'
+        commit: 'sha1-de8ad967d3548d44ef623df22cf95c3b0baf8b25'
+        owner_id: 6716868
+        repo_id: 245374268

@@ -1,0 +1,71 @@
+# ZAP DAST — baseline contra o site publicado (baseline A43, v2.8, 10/12/2026).
+# Gratuito: zaproxy/action-baseline v0.15.0 (pin por SHA, A17).
+# Disparo: a cada push no main (deploy no Pages), semanalmente e manual.
+# O job FALHA SOMENTE em finding HIGH (riskcode 3): o passo de gate lê o
+# relatório JSON e falha se houver HIGH. MEDIUM/LOW ficam registrados no
+# relatório (artefato zap-baseline-report), sem falhar o build.
+# Nota Pages (A7): o GitHub Pages não permite headers de segurança — a
+# compensação é CSP via <meta>, SRI e frame-buster. Findings de header
+# ausente (ex.: 10038, 10020, 10021) aparecem como MEDIUM/LOW e NÃO falham
+# o job por isso. HIGH sem correção só com registro no THREAT-MODEL + plano.
+name: ZAP DAST (baseline)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1" # segunda 05:00 UTC — varredura semanal
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    name: ZAP baseline — https://manoelvictord.github.io/mcp-porteiro/
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: 'https://manoelvictord.github.io/mcp-porteiro/'
+          fail_action: false
+          allow_issue_writing: false
+          artifact_name: zap-baseline-report
+      # A ação gera report_json.json por padrão (não passar -J em cmd_options:
+      # o segundo -J sobrescreve o da ação e o upload do artefato falha).
+      - name: Gate — falha somente em HIGH (A43)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          try:
+              with open("report_json.json", encoding="utf-8") as f:
+                  data = json.load(f)
+          except FileNotFoundError:
+              print("ERRO: report_json.json nao gerado — o scan ZAP nao completou; trate como falha.")
+              sys.exit(1)
+          high, med, low, info = [], [], [], []
+          for site in data.get("site", []):
+              for a in site.get("alerts", []):
+                  rc = str(a.get("riskcode", ""))
+                  name = a.get("alert", a.get("name", "?"))
+                  if rc == "3":
+                      high.append(name)
+                  elif rc == "2":
+                      med.append(name)
+                  elif rc == "1":
+                      low.append(name)
+                  else:
+                      info.append(name)
+          print(f"ZAP baseline: HIGH={len(high)} MEDIUM={len(med)} LOW={len(low)} INFO={len(info)}")
+          for n in sorted(set(high)):
+              print(f"  HIGH: {n}")
+          if high:
+              print("FALHA: findings HIGH — corrigir ou registrar no THREAT-MODEL com plano (A43).")
+              sys.exit(1)
+          print("OK: 0 HIGH (A43).")
+          PY
