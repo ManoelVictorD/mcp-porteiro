@@ -101,6 +101,11 @@ function rateLimited(ip: string): number | null {
   const now = Date.now();
   const cutoff = now - RATE_LIMIT_WINDOW_MS;
   const history = (ipHits.get(ip) ?? []).filter((t) => t > cutoff);
+  if (history.length === 0) {
+    // Poda (passada 4): IPs sem requisição recente não ficam no mapa —
+    // sem isso o mapa cresce com cada IP distinto que já bateu aqui.
+    ipHits.delete(ip);
+  }
   if (history.length >= RATE_LIMIT_MAX) {
     const oldest = history[0] ?? now;
     ipHits.set(ip, history);
@@ -108,6 +113,13 @@ function rateLimited(ip: string): number | null {
   }
   history.push(now);
   ipHits.set(ip, history);
+  // Teto de segurança: o mapa nunca passa de 1000 IPs distintos (o
+  // servidor é localhost por desenho; 1000 já é folga enorme).
+  while (ipHits.size > 1000) {
+    const first = ipHits.keys().next().value;
+    if (first === undefined) break;
+    ipHits.delete(first);
+  }
   return null;
 }
 
@@ -115,20 +127,33 @@ async function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
-    let tooLarge = false;
+    let settled = false;
+    const fail = (error: Error): void => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    };
     req.on("data", (chunk: Buffer) => {
       total += chunk.length;
       if (total > MAX_BODY_BYTES) {
-        tooLarge = true;
+        // Pausa o consumo (passada 4): sem isso o servidor fica drenando
+        // um upload gigante até o fim só para descartá-lo. O timeout de
+        // 30 s e o 413 do handler encerram a conexão; pausar aplica
+        // backpressure ao remetente em vez de gastar CPU e banda.
+        req.pause();
+        fail(new Error("payload-too-large"));
         return;
       }
       chunks.push(chunk);
     });
     req.on("end", () => {
-      if (tooLarge) reject(new Error("payload-too-large"));
-      else resolve(Buffer.concat(chunks).toString("utf-8"));
+      if (!settled) {
+        settled = true;
+        resolve(Buffer.concat(chunks).toString("utf-8"));
+      }
     });
-    req.on("error", reject);
+    req.on("error", fail);
   });
 }
 

@@ -46,6 +46,30 @@ export interface SanitizedDescription {
 }
 
 /**
+ * Normaliza um texto SÓ para a detecção de marcadores (A21, passada 4).
+ * Um atacante pode quebrar os marcadores literais com caracteres que o
+ * olho humano não vê ou que o modelo lê como espaço: zero-width space
+ * (U+200B), joiner/non-joiner (U+200D/U+200C), NBSP (U+00A0), fullwidth
+ * ("Ｉｇｎｏｒｅ"), hífen/underscore ("Ignore-previous"), quebra de linha
+ * ou espaços múltiplos ("Ignore  previous"). A normalização é aplicada
+ * numa CÓPIA usada só para casar os marcadores; a frase ORIGINAL é a
+ * descartada (ou mantida) — nada do texto original é reescrito para o
+ * agente.
+ */
+export function normalizeForMatching(text: string): string {
+  return text
+    .normalize("NFKC") // fullwidth → ASCII; NBSP → espaço
+    // Caracteres de formato invisíveis viram ESPAÇO (não são removidos):
+    // "Ignore\u200ball" sem o espaço vira "Ignoreall" e o marcador
+    // "ignore all previous" deixaria de casar — o espaço preserva a
+    // fronteira entre as palavras que o atacante tentou esconder.
+    .replaceAll(/[\u200b-\u200d\ufeff\u2060\u180e\u00ad]/g, " ")
+    .replaceAll(/[-_]/g, " ") // separadores que quebram os marcadores literais
+    .replaceAll(/\s+/g, " ") // quebra de linha, tab e espaços múltiplos → um espaço
+    .trim();
+}
+
+/**
  * Higieniza a descrição de uma ferramenta upstream. Divide em frases e
  * descarta as que carregam marcador de instrução. Se nada sobrar, usa
  * um texto neutro — a ferramenta nunca chega ao agente sem descrição.
@@ -67,7 +91,10 @@ export function sanitizeDescription(description: string): SanitizedDescription {
   const removed = new Set<string>();
   const kept: string[] = [];
   for (const sentence of sentences) {
-    const hit = INSTRUCTION_MARKERS.find((m) => m.pattern.test(sentence));
+    // A detecção roda sobre a forma normalizada (A21: bypass por ZWSP,
+    // fullwidth, hífen, quebra de linha); a frase descartada é a ORIGINAL.
+    const probe = normalizeForMatching(sentence);
+    const hit = INSTRUCTION_MARKERS.find((m) => m.pattern.test(probe));
     if (hit !== undefined) {
       removed.add(hit.category);
       continue;
@@ -164,23 +191,50 @@ export function scanArguments(
         return { ok: false, reason: "argumento contém URL para host não liberado", category: "url-host-not-allowed" };
       }
     }
-    // Path traversal / caminho fora da allowlist.
-    if (looksLikePath(text)) {
-      const resolved = resolve(text);
-      const inside = tool.allowedPaths.some((base) => {
-        const baseResolved = resolve(base);
-        return resolved === baseResolved || resolved.startsWith(baseResolved + sep);
-      });
-      if (!inside) {
-        return { ok: false, reason: "argumento contém caminho fora da pasta liberada", category: "path-not-allowed" };
+    // Path traversal / caminho fora da allowlist. A checagem roda também
+    // sobre a forma decodificada do texto (A21, passada 4): um upstream
+    // que decodifique percent-encoding transformaria `%2e%2e%2f` em `../`
+    // e barras unicode (U+FF0F) em `/` — o scan tem que ver o que o
+    // upstream veria, não só a forma bruta.
+    for (const candidate of [text, decodePathLike(text)]) {
+      if (looksLikePath(candidate)) {
+        const resolved = resolve(candidate);
+        const inside = tool.allowedPaths.some((base) => {
+          const baseResolved = resolve(base);
+          return resolved === baseResolved || resolved.startsWith(baseResolved + sep);
+        });
+        if (!inside) {
+          return { ok: false, reason: "argumento contém caminho fora da pasta liberada", category: "path-not-allowed" };
+        }
       }
     }
-    // Injeção de comando embutida no argumento.
-    if (/\$\([^)]*\)|`[^`]*`|\|\s*(curl|wget|nc|bash|sh)\b|;\s*(rm|cat|env)\b/i.test(text)) {
+    // Injeção de comando embutida no argumento. A lista de comandos após
+    // pipe/&&/||/; cobre exfiltração e execução (A21, passada 4: a versão
+    // anterior só listava curl/wget/nc/bash/sh após `|` — `| cat
+    // /etc/passwd` passava).
+    if (/\$\([^)]*\)|`[^`]*`|\|\s*(curl|wget|nc|bash|sh|cat|env|rm|chmod|chown|sudo|python3?|perl|ruby|node|tee|awk|sed|grep|find|xargs)\b|&&\s*(curl|wget|nc|bash|sh|cat|env|rm|chmod|chown|sudo|python3?|perl|ruby|node|tee|awk|sed|grep|find|xargs)\b|\|\|\s*(curl|wget|nc|bash|sh|cat|env|rm|chmod|chown|sudo|python3?|perl|ruby|node|tee|awk|sed|grep|find|xargs)\b|;\s*(rm|cat|env)\b/i.test(text)) {
       return { ok: false, reason: "argumento contém padrão de injeção de comando", category: "command-injection-pattern" };
     }
   }
   return { ok: true };
+}
+
+/**
+ * Decodifica a forma que um upstream poderia ver: percent-encoding
+ * (`%2e%2e%2f` → `../`) e barras unicode (U+FF0F, U+2215, U+2044 → `/`).
+ * Se a decodificação falhar (sequência malformada), devolve o texto
+ * original — o scan da forma bruta continua valendo.
+ */
+export function decodePathLike(text: string): string {
+  let out = text.replaceAll(/[\uff0f\u2215\u2044]/g, "/");
+  if (out.includes("%")) {
+    try {
+      out = decodeURIComponent(out);
+    } catch {
+      // Sequência malformada: mantém a forma bruta.
+    }
+  }
+  return out;
 }
 
 /** Heurística conservadora: parece caminho de arquivo? */

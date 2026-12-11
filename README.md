@@ -129,6 +129,7 @@ Cobertura: allowlist, validação de argumentos, teto de escopo, rate limit, aud
 - `docs/architecture.md` — decisões de arquitetura e o porquê de cada uma.
 
 Baseline de segurança aplicada: CI com Gitleaks (histórico completo) + `npm audit` (HIGH/CRITICAL) + CodeQL `security-extended` com SARIF, dependency review, SBOM, actions fixadas por SHA com `actions.lock` verificado, OSSF Scorecard semanal, Dependabot alerts + security updates, secret scanning + push protection.
+- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/tags/terms/0ux56iklp5tey9ztee7amb8ve/contact.php — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 
 ## O que NÃO faz
 

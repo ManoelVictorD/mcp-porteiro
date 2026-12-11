@@ -125,6 +125,34 @@ describe("núcleo do porteiro — validação de argumentos", () => {
     const decision = await core.callTool("ler_arquivo", { caminho: "x".repeat(5000) });
     expect(decision.allowed).toBe(false);
   });
+
+  // A21, passada 4 — forma dos argumentos: string, número, boolean e
+  // array não são "sem argumentos" e nunca chegam ao upstream. A versão
+  // anterior coagia silenciosamente para {} e executava a ferramenta.
+  it.each([["texto malicioso fora de objeto"], [42], [true], [["/tmp/x"]]])(
+    "nega argumentos não-objeto (%s) sem chamar o upstream",
+    async (args) => {
+      const { core, backend } = buildCore();
+      const decision = await core.callTool("ler_arquivo", args);
+      expect(decision.allowed).toBe(false);
+      if (!decision.allowed) {
+        expect(decision.category).toBe("invalid-args-shape");
+      }
+      expect(backend.calls).toHaveLength(0);
+    },
+  );
+
+  it("null e undefined viram {} e caem na validação de schema", async () => {
+    const { core, backend } = buildCore();
+    for (const args of [null, undefined]) {
+      const decision = await core.callTool("ler_arquivo", args);
+      expect(decision.allowed).toBe(false);
+      if (!decision.allowed) {
+        expect(decision.category).toBe("schema-validation");
+      }
+    }
+    expect(backend.calls).toHaveLength(0);
+  });
 });
 
 describe("núcleo do porteiro — teto de escopo e resposta", () => {

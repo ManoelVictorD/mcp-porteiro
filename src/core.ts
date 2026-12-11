@@ -161,10 +161,17 @@ export class PorteiraCore {
       return deny("limite de chamadas por minuto atingido", "rate-limit", rate.retryAfterSeconds);
     }
 
-    const argsObject: Record<string, unknown> = isRecord(args) ? args : {};
-    if (!isRecord(args) && args !== null && typeof args === "object") {
+    // Forma dos argumentos (A21, passada 4): o protocolo MCP define args
+    // como objeto. String, número, boolean ou array NÃO são "ausência de
+    // argumentos" — são forma inválida e devem ser negados. Só undefined e
+    // null significam "sem argumentos" (viram {}). A versão anterior coagia
+    // silenciosamente qualquer não-objeto para {} e o upstream rodava com
+    // argumentos inventados pelo porteiro — uma chamada com `"texto"` ou
+    // `42` era executada como se fosse `{}`.
+    if (args !== undefined && args !== null && !isRecord(args)) {
       return deny("argumentos devem ser um objeto", "invalid-args-shape");
     }
+    const argsObject: Record<string, unknown> = isRecord(args) ? args : {};
 
     const schema = buildArgsSchema(toolPolicy);
     const parsed = schema.safeParse(argsObject);

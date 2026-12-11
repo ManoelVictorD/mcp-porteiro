@@ -131,6 +131,7 @@
 | Falha aberta (qualquer caminho que libere em erro) | A10 Mishandling of Exceptional Conditions | — |
 
 **Regra A10:** nenhum caminho falha aberto. Erro em check de autorização, validação ou transação resulta em negação — verificado nos testes de falha fechada (`core.test.ts`: upstream fora do ar → negado).
+- **A49 (canary):** PLANTADA 11/12 — URL: http://canarytokens.com/tags/terms/0ux56iklp5tey9ztee7amb8ve/contact.php, alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial). Canary do tipo credencial continua proibida (tripa o Gitleaks).
 
 ## 6. Histórico de auditoria
 
