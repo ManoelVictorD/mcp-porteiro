@@ -65,7 +65,7 @@ const HOMOGLYPHS: Record<string, string> = {
 };
 
 export function normalizeForMatching(text: string): string {
-  return [...text]
+  return Array.from(text)
     .map((c) => HOMOGLYPHS[c] ?? c)
     .join("")
     .normalize("NFKC") // fullwidth → ASCII; NBSP → espaço
