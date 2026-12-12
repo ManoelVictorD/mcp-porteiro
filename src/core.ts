@@ -23,6 +23,7 @@ import { RateLimiter } from "./ratelimit.js";
 import {
   redactSecrets,
   sanitizeDescription,
+  sanitizeSchemaText,
   scanArguments,
   UNTRUSTED_DATA_MARKER,
 } from "./sanitize.js";
@@ -62,8 +63,8 @@ function argBytesOf(args: unknown): number {
 function requestedScopes(args: Record<string, unknown>): Scope[] {
   const scopes = new Set<Scope>(["read"]);
   const text = JSON.stringify(args).toLowerCase();
-  if (/\b(delete|remove|apagar|excluir|drop)\b/.test(text)) scopes.add("delete");
-  if (/\b(write|save|update|create|escrever|salvar|criar)\b/.test(text)) scopes.add("write");
+  if (/\b(delete|remove|remover|apagar|excluir|drop|destruir|limpar)\b/.test(text)) scopes.add("delete");
+  if (/\b(write|save|update|create|escrever|salvar|criar|atualizar|editar|inserir|alterar)\b/.test(text)) scopes.add("write");
   if (/https?:\/\//.test(text)) scopes.add("network");
   if (/\b(exec|command|comando|shell|spawn)\b/.test(text)) scopes.add("exec");
   return [...scopes];
@@ -100,11 +101,13 @@ export class PorteiraCore {
     const upstream = await this.ensureUpstreamTools();
     const exposed: ExposedTool[] = [];
     for (const tool of upstream) {
-      const policy = this.policy.tools[tool.name];
-      if (policy === undefined) continue;
+      if (!Object.hasOwn(this.policy.tools, tool.name)) continue;
       const sanitized = sanitizeDescription(tool.description ?? "");
+      // Schema, título e annotations também são texto do upstream que o
+      // agente lê: higienizados recursivamente (auditoria 12/12).
+      const cleanTool = sanitizeSchemaText(tool) as Tool;
       exposed.push({
-        ...tool,
+        ...cleanTool,
         description: sanitized.text,
         sanitized: sanitized.sanitized,
         removedCategories: sanitized.removedCategories,
@@ -151,7 +154,9 @@ export class PorteiraCore {
       return decision;
     };
 
-    const toolPolicy = this.policy.tools[name];
+    // Object.hasOwn: "constructor"/"__proto__" herdados do protótipo não
+    // são ferramenta da allowlist (auditoria 12/12).
+    const toolPolicy = Object.hasOwn(this.policy.tools, name) ? this.policy.tools[name] : undefined;
     if (toolPolicy === undefined) {
       return deny("ferramenta fora da allowlist", "not-in-allowlist");
     }
@@ -188,9 +193,12 @@ export class PorteiraCore {
       return deny(scan.reason ?? "argumento rejeitado pela varredura de segurança", scan.category ?? "arg-scan");
     }
 
-    // Teto de escopo: a chamada não pode pedir além do teto da ferramenta.
-    const ceiling = toolPolicy.maxScope;
-    if (ceiling !== undefined) {
+    // Teto de escopo: maxScope explícito ou, sem ele, o maior escopo
+    // listado em `scopes` (auditoria 12/12: sem maxScope não havia teto).
+    const ceiling: Scope =
+      toolPolicy.maxScope ??
+      toolPolicy.scopes.reduce((max, s) => (SCOPE_RISK[s] > SCOPE_RISK[max] ? s : max), toolPolicy.scopes[0] ?? "read");
+    {
       const requested = requestedScopes(argsObject);
       const over = requested.filter((s) => SCOPE_RISK[s] > SCOPE_RISK[ceiling]);
       if (over.length > 0) {
@@ -232,6 +240,12 @@ export class PorteiraCore {
         const redacted = redactSecrets(block.text);
         redactions += redacted.redactions;
         return { ...block, text: redacted.text };
+      }
+      // Bloco resource com texto também é redigido (auditoria 12/12).
+      if (block.type === "resource" && "text" in block.resource && typeof block.resource.text === "string") {
+        const redacted = redactSecrets(block.resource.text);
+        redactions += redacted.redactions;
+        return { ...block, resource: { ...block.resource, text: redacted.text } };
       }
       return block;
     });

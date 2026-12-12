@@ -167,8 +167,10 @@ export function computeMetrics(entries: AuditEntry[]): AuditMetrics {
     total: entries.length,
     permitidos: 0,
     bloqueados: 0,
-    porFerramenta: {},
-    porMotivo: {},
+    // Objetos sem protótipo: tool "__proto__" não polui Object.prototype
+    // (auditoria 12/12).
+    porFerramenta: Object.create(null) as AuditMetrics["porFerramenta"],
+    porMotivo: Object.create(null) as AuditMetrics["porMotivo"],
     bloqueiosUltimaHora: 0,
   };
   const umaHoraAtras = Date.now() - 3_600_000;

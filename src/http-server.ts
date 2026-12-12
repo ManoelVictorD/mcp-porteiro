@@ -213,7 +213,21 @@ async function main(): Promise<void> {
       });
       const proxy = createProxyServer(core);
       await proxy.connect(transport);
-      await transport.handleRequest(req, res, undefined);
+      // Teto de payload também no /mcp (auditoria 12/12): lê com limite
+      // de 1 MB e entrega o corpo já parseado ao transporte.
+      if (req.method === "POST") {
+        let parsedBody: unknown;
+        try {
+          const raw = await readBody(req);
+          parsedBody = raw.length > 0 ? (JSON.parse(raw) as unknown) : undefined;
+        } catch {
+          sendJson(res, 413, { error: "payload acima do teto ou JSON inválido" });
+          return;
+        }
+        await transport.handleRequest(req, res, parsedBody);
+      } else {
+        await transport.handleRequest(req, res, undefined);
+      }
       return;
     }
 
