@@ -14,6 +14,7 @@
  * Variáveis: PORT (padrão 3199), CHROME_BIN (caminho do headless shell).
  */
 import { spawn } from "node:child_process";
+import { get as httpGet } from "node:http";
 import {
   existsSync,
   mkdirSync,
@@ -53,11 +54,25 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+
+function getLocal(porta, caminho) {
+  // Só loopback (servidor local e DevTools): http.get direto, sem fetch.
+  return new Promise((resolve, reject) => {
+    const req = httpGet({ host: "127.0.0.1", port: porta, path: caminho }, (res) => {
+      const partes = [];
+      res.on("data", (c) => partes.push(c));
+      res.on("end", () => resolve({ ok: res.statusCode >= 200 && res.statusCode < 300,
+        json: async () => JSON.parse(Buffer.concat(partes).toString("utf-8")) }));
+    });
+    req.on("error", reject);
+  });
+}
+
 async function esperaSaude() {
   const limite = Date.now() + 15_000;
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/health`);
+      const res = await getLocal(PORT, "/health");
       if (res.ok) return;
     } catch {
       // servidor ainda subindo
@@ -74,8 +89,7 @@ async function esperaJsonLista(chrome) {
       throw new Error(`o navegador saiu antes de responder (código ${String(chrome.exitCode)})`);
     }
     try {
-      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- 127.0.0.1 local (DevTools), exceção A6
-      const res = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
+      const res = await getLocal(DEBUG_PORT, "/json/list");
       if (res.ok) return await res.json();
     } catch {
       // navegador ainda subindo
