@@ -30,6 +30,7 @@ jobs:
   build:
     name: build + testes + lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -56,6 +57,7 @@ jobs:
   gitleaks:
     name: gitleaks (segredos, histórico completo)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -83,6 +85,7 @@ jobs:
   audit:
     name: npm audit (HIGH/CRITICAL)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -104,6 +107,7 @@ jobs:
   codeql:
     name: CodeQL (SAST, security-extended)
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # CG-010: todo job tem timeout
     permissions:
       contents: read
       security-events: write
@@ -136,6 +140,7 @@ jobs:
     name: dependency review (PRs)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -151,6 +156,7 @@ jobs:
   sbom:
     name: SBOM (Syft)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -177,6 +183,7 @@ jobs:
     # no ubuntu-26.04 (runner `ubuntu-latest` atual). Verificado no run
     # 48234977025 — o job falhava na instalação do navegador, não no teste.
     runs-on: ubuntu-24.04
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -201,6 +208,7 @@ jobs:
   actions-lock:
     name: verificar actions.lock (A34)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -214,6 +222,7 @@ jobs:
   semgrep:
     name: Semgrep (SAST)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
       security-events: write
@@ -238,6 +247,7 @@ jobs:
   trivy:
     name: Trivy (arquivos + lockfiles)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -257,6 +267,7 @@ jobs:
   zizmor:
     name: Zizmor (auditoria dos workflows)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:

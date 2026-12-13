@@ -1,0 +1,55 @@
+# Monitoramento de uptime — mcp-porteiro (baseline A28, gratuito, sem serviço externo).
+# Check horário do site publicado no GitHub Pages: responde 200, traz CSP
+# via meta (compensação A7 no Pages), sem frame-ancestors na meta (A39) e
+# security.txt presente (A50). Falha abre UMA issue de alerta (sem duplicar).
+# Sem `uses:` (nenhuma Action de terceiros — A17); consta no actions.lock
+# com lista vazia. Permissões mínimas: contents read + issues write (alerta).
+name: Monitoramento (uptime)
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Site publicado responde 200 com CSP e security.txt
+        env:
+          SITE: https://manoelvictord.github.io/mcp-porteiro/
+        run: |
+          code=$(curl -s -o /tmp/pagina.html -w "%{http_code}" --max-time 15 "$SITE")
+          echo "Pages: HTTP $code"
+          test "$code" = "200"
+          grep -q 'Content-Security-Policy' /tmp/pagina.html || { echo "CSP via meta ausente (A7)"; exit 1; }
+          csp=$(tr '\n' ' ' < /tmp/pagina.html | grep -o 'http-equiv="Content-Security-Policy"[^>]*' || true)
+          if echo "$csp" | grep -q 'frame-ancestors'; then
+            echo "frame-ancestors na meta CSP gera mensagem no console (A39)"
+            exit 1
+          fi
+          sec=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "${SITE}.well-known/security.txt")
+          echo "security.txt: HTTP $sec"
+          test "$sec" = "200"
+          echo "Uptime OK: 200 + CSP sem frame-ancestors + security.txt"
+
+      - name: Abrir issue de alerta (se ainda não houver uma aberta)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITULO: "Monitoramento: mcp-porteiro fora do ar"
+        run: |
+          existentes=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$TITULO in:title" --json number --jq 'length')
+          if [ "$existentes" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITULO" --body "Check horário de uptime (A28) falhou: site, CSP ou security.txt. Ver o run do workflow Monitoramento (uptime)."
+          else
+            echo "Issue de alerta já aberta; sem duplicar."
+          fi

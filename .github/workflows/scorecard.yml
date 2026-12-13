@@ -20,6 +20,7 @@ jobs:
   analysis:
     name: Scorecard
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       security-events: write
       id-token: write
