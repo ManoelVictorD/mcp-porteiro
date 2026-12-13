@@ -35,6 +35,7 @@ workflows:
     '.github/workflows/zap.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25'
+    '.github/workflows/uptime.yml': []
 dependencies:
     'actions/checkout@11d5960a326750d5838078e36cf38b85af677262':
         ref: 'v4.4.0'
@@ -167,4 +168,3 @@ dependencies:
         commit: 'sha1-27d5ce7f107fe9357f9df03efb73ab90386fccae'
         owner_id: 44036562
         repo_id: 215566462
-    '.github/workflows/uptime.yml': []
