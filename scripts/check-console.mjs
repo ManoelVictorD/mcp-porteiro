@@ -74,6 +74,7 @@ async function esperaJsonLista(chrome) {
       throw new Error(`o navegador saiu antes de responder (código ${String(chrome.exitCode)})`);
     }
     try {
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- 127.0.0.1 local (DevTools), exceção A6
       const res = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
       if (res.ok) return await res.json();
     } catch {
