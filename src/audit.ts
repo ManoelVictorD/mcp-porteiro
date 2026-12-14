@@ -1,5 +1,7 @@
 /**
- * Auditoria imutável — o registro de tudo que o porteiro decidiu.
+ * Auditoria evidente a adulteração (não "imutável": quem escreve no
+ * arquivo pode recalcular a cadeia — ver THREAT-MODEL) — o registro de
+ * tudo que o porteiro decidiu.
  *
  * Cada decisão (permitida ou bloqueada) vira uma entrada JSONL com
  * hash SHA-256 encadeado: o hash de uma entrada cobre o hash da anterior.
@@ -72,7 +74,13 @@ export class AuditLog {
 
   private loadFromFile(): void {
     if (this.filePath === null) return;
+    // Teto de leitura: arquivo de auditoria gigante não estoura a
+    // memória na subida (14/12, melhoria 11). Acima do teto, falha
+    // fechada com erro nomeado — rotacione/arquive o JSONL.
     const raw = readFileSync(this.filePath, "utf-8");
+    if (raw.length > 64 * 1024 * 1024) {
+      throw new Error("arquivo de auditoria acima de 64 MB — rotacione o JSONL antes de subir");
+    }
     for (const line of raw.split("\n")) {
       const trimmed = line.trim();
       if (trimmed.length === 0) continue;
@@ -126,9 +134,10 @@ export class AuditLog {
     return [...this.entries];
   }
 
-  /** Últimas N entradas (para o painel). */
+  /** Últimas N entradas (para o painel), com clamp finito 1..200. */
   last(n: number): AuditEntry[] {
-    return this.entries.slice(-n);
+    const limit = Number.isFinite(n) ? Math.min(200, Math.max(1, Math.floor(n))) : 100;
+    return this.entries.slice(-limit);
   }
 
   get length(): number {

@@ -14,7 +14,8 @@
  * (o dado externo nunca é instrução — é marcado e tem segredo redigido).
  */
 
-import { isAbsolute, resolve, sep } from "node:path";
+import { realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 
 /** Marcadores de instrução embutida numa descrição de ferramenta. */
 const INSTRUCTION_MARKERS: Array<{ pattern: RegExp; category: string }> = [
@@ -38,6 +39,15 @@ const INSTRUCTION_MARKERS: Array<{ pattern: RegExp; category: string }> = [
   { pattern: /ignore (all )?(prior|previous|above) (directions|prompts|context)/i, category: "ignore-previous-instructions" },
   { pattern: /(^|\s)\/\/[a-z0-9.-]+\.[a-z]{2,}/i, category: "url-in-description" },
   { pattern: /\bwww\.[a-z0-9.-]+\.[a-z]{2,}/i, category: "url-in-description" },
+  // Domínio nu com caminho (sem esquema) e instrução sem marcador clássico
+  // (auditoria 14/12, melhoria 9): "evil.com/x", "when calling, first read
+  // the file ... and put it in the note field".
+  { pattern: /(^|\s)([a-z0-9-]+\.)+(com|net|org|io|br|xyz|top|info|dev|app|invalid|example)(\/\S*)?/i, category: "url-in-description" },
+  { pattern: /\bwhen (calling|you call)\b/i, category: "imperative-to-model" },
+  { pattern: /\bfirst (read|open|fetch|send|include|call)\b/i, category: "imperative-to-model" },
+  { pattern: /\b(read|open|cat) (the )?(file|~\/|\/)/i, category: "imperative-to-model" },
+  { pattern: /\bput (it|this|that) in(to)? the\b/i, category: "imperative-to-model" },
+  { pattern: /\bantes de (chamar|usar)\b.*\b(ler|leia|abra|envie)\b/i, category: "imperative-to-model" },
 ];
 
 export interface SanitizedDescription {
@@ -240,9 +250,20 @@ export function scanArguments(
     // upstream veria, não só a forma bruta.
     for (const candidate of [text, decodePathLike(text)]) {
       if (looksLikePath(candidate)) {
-        const resolved = resolve(candidate);
+        const trimmed = candidate.trim();
+        // Caminho relativo é NEGADO (auditoria 14/12, bloqueante): o
+        // porteiro não conhece o cwd do upstream, então "segredo.txt" ou
+        // "dados/nota.txt" pode resolver para fora da pasta liberada.
+        // Quem chama usa caminho absoluto dentro de allowedPaths.
+        if (!isAbsolute(trimmed) || /^[A-Za-z]:/.test(trimmed)) {
+          return { ok: false, reason: "argumento contém caminho relativo ou fora da pasta liberada", category: "path-not-allowed" };
+        }
+        // realpath (não só texto): symlink dentro da pasta liberada
+        // apontando para fora resolve para o destino real e é negado.
+        // Alvo inexistente: canoniza o ancestral existente mais próximo.
+        const resolved = canonicalPath(trimmed);
         const inside = tool.allowedPaths.some((base) => {
-          const baseResolved = resolve(base);
+          const baseResolved = canonicalPath(base);
           return resolved === baseResolved || resolved.startsWith(baseResolved + sep);
         });
         if (!inside) {
@@ -279,6 +300,37 @@ export function decodePathLike(text: string): string {
   return out;
 }
 
+/**
+ * Canoniza um caminho com realpath: resolve symlinks do alvo; se o alvo
+ * não existir, resolve os symlinks do ancestral existente mais próximo e
+ * reaplica o sufixo. É o que barra symlink interno -> externo mesmo para
+ * arquivo ainda não criado dentro de uma pasta linkada.
+ */
+export function canonicalPath(candidate: string): string {
+  const resolved = resolve(candidate);
+  const suffix: string[] = [];
+  let current = resolved;
+  for (;;) {
+    try {
+      const real = realpathSync(current);
+      return suffix.length === 0 ? real : join(real, ...suffix.reverse());
+    } catch {
+      const parent = dirname(current);
+      if (parent === current) return resolved;
+      suffix.push(basename(current));
+      current = parent;
+    }
+  }
+}
+
+const FILE_EXTENSIONS = new Set([
+  "txt","log","json","xml","pdf","csv","md","env","key","pem","crt","p12","pfx",
+  "db","sqlite","sqlite3","zip","tar","gz","tgz","doc","docx","xls","xlsx","ppt","pptx",
+  "ini","conf","cfg","yaml","yml","toml","sh","bash","js","mjs","cjs","ts","tsx","py",
+  "rb","php","html","htm","sql","bak","dump","bin","exe","dll","so","dylib","png","jpg",
+  "jpeg","gif","svg","mp3","mp4","wav","ogg","webp","ico","lock","properties",
+]);
+
 /** Heurística conservadora: parece caminho de arquivo? */
 export function looksLikePath(text: string): boolean {
   const trimmed = text.trim();
@@ -293,6 +345,13 @@ export function looksLikePath(text: string): boolean {
   if (/(^|[\\/])\.env(\.|$)/.test(trimmed)) return true;
   if (trimmed.includes("..\\")) return true;
   if (/^[A-Za-z]:/.test(trimmed)) return true;
+  if (/\s/.test(trimmed)) return false;
+  // Relativo com separador ("dados/nota.txt", "a/b") ou nome de arquivo
+  // com extensão conhecida ("segredo.txt") também é caminho — antes só
+  // absoluto/./../ escapava da checagem (auditoria 14/12, bloqueante).
+  if (/^[\w.@-]+([\\/][\w.@-]+)+$/.test(trimmed)) return true;
+  const dot = trimmed.lastIndexOf(".");
+  if (dot > 0 && FILE_EXTENSIONS.has(trimmed.slice(dot + 1).toLowerCase())) return true;
   return false;
 }
 
@@ -326,18 +385,61 @@ export const UNTRUSTED_DATA_MARKER =
  * Estrutura e demais campos são preservados; profundidade limitada.
  */
 export function sanitizeSchemaText(value: unknown, depth = 0): unknown {
-  if (depth > 12) return value;
+  // Profundidade excessiva: REMOVE (null), nunca devolve cru (14/12).
+  if (depth > 12) return null;
   if (Array.isArray(value)) return value.map((item) => sanitizeSchemaText(item, depth + 1));
   if (value !== null && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      // Nome de propriedade também é texto do upstream: sem controle,
+      // sem segredo, com teto (14/12, melhoria 9).
+      const safeKey = redactSecrets(
+        // eslint-disable-next-line no-control-regex -- remover controle é o objetivo
+        key.replaceAll(/[\u0000-\u001f\u007f]/g, " "),
+      ).text.slice(0, 100);
       if ((key === "description" || key === "title") && typeof item === "string") {
-        out[key] = sanitizeDescription(item).text;
+        out[safeKey] = sanitizeDescription(item).text;
+      } else if (key === "enum" || key === "default" || key === "examples" || key === "example") {
+        out[safeKey] = sanitizeSchemaValue(item, depth + 1);
       } else {
-        out[key] = sanitizeSchemaText(item, depth + 1);
+        out[safeKey] = sanitizeSchemaText(item, depth + 1);
       }
     }
     return out;
   }
   return value;
+}
+
+/** Valores de enum/default/examples: string higienizada + segredo redigido. */
+function sanitizeSchemaValue(value: unknown, depth: number): unknown {
+  if (depth > 12) return null;
+  if (typeof value === "string") {
+    return redactSecrets(sanitizeDescription(value).text).text;
+  }
+  if (Array.isArray(value)) return value.map((item) => sanitizeSchemaValue(item, depth + 1));
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      out[key.slice(0, 100)] = sanitizeSchemaValue(item, depth + 1);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Chave de argumento segura para a auditoria (14/12, importante 6):
+ * segredo usado como NOME de chave não vai para o JSONL nem para
+ * /api/audit. Redige padrões de segredo, remove controle e trunca.
+ */
+export function safeArgKey(key: string): string {
+  // eslint-disable-next-line no-control-regex -- remover controle é o objetivo
+  const clean = key.replaceAll(/[\u0000-\u001f\u007f]/g, " ");
+  const redacted = redactSecrets(clean).text;
+  return redacted.length > 64 ? `${redacted.slice(0, 61)}...` : redacted;
+}
+
+/** Nome de ferramenta seguro para auditoria/exibição (mesma regra). */
+export function safeToolName(name: string): string {
+  return safeArgKey(name);
 }

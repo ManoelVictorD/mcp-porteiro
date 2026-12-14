@@ -77,7 +77,7 @@ describe("política do porteiro", () => {
     expect(schema.safeParse({ caminho: "x".repeat(501) }).success).toBe(false);
   });
 
-  it("schema de argumentos aceita campo extra (a varredura decide depois)", () => {
+  it("schema de argumentos NEGA campo extra não declarado (strict, 14/12)", () => {
     const policy = examplePolicy();
     const tool = policy.tools.ler_arquivo;
     expect(tool).toBeDefined();
@@ -85,6 +85,9 @@ describe("política do porteiro", () => {
     const schema = buildArgsSchema(tool);
     expect(
       schema.safeParse({ caminho: "/tmp/mcp-porteiro-demo/a.txt", extra: "ok" }).success,
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      schema.safeParse({ caminho: "/tmp/mcp-porteiro-demo/a.txt", confirm: true }).success,
+    ).toBe(false);
   });
 });

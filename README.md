@@ -26,7 +26,7 @@ Escaneadores (como o [mcp-guard](https://github.com/ManoelVictorD/mcp-guard)) di
 3. **O que usam hoje?** Auditoria manual do servidor ou escaneamento pontual — nada impõe o limite na hora da chamada.
 4. **Quanto vale resolver?** O custo de um vazamento de segredo ou dado por uma tool — um incidente.
 5. **Por que agora?** A onda de CVEs de MCP de dez/2026 (tool poisoning, confusão de OAuth, agente executando texto não confiável) tornou o risco visível.
-6. **Diferencial?** Impor o limite em runtime (allowlist + teto de escopo + validação + auditoria imutável), não só auditar.
+6. **Diferencial?** Impor o limite em runtime (allowlist + teto de escopo + validação + auditoria evidente a adulteração (hash chain)), não só auditar.
 
 ## Como funciona
 
@@ -149,3 +149,27 @@ Baseline de segurança aplicada: CI com Gitleaks (histórico completo) + `npm au
 ## Licença
 
 MIT — ver [LICENSE](LICENSE).
+
+
+Matriz de camadas de testes (baseline A65): [docs/MATRIZ-TESTES.md](docs/MATRIZ-TESTES.md).
+
+
+## Limites honestos do teto de escopo e dos caminhos (auditoria 14/12/2026)
+
+- **Teto de escopo é heurístico nos argumentos** (palavras como
+  delete/write/exec no JSON) **e amarrado à ferramenta**: se o upstream
+  declara `readOnlyHint:false`, `destructiveHint:true` ou
+  `openWorldHint:true` incompatível com o teto da política, a chamada é
+  negada. Sem annotations do upstream, uma tool de escrita chamada com
+  argumentos sem palavra-gatilho pode passar sob teto `read` — declare o
+  escopo real da ferramenta na política; o porteiro não inventa o que o
+  upstream não declara.
+- **Caminho relativo é negado.** Argumento que pareça caminho precisa ser
+  absoluto e estar dentro de `allowedPaths` após `realpath` (symlink
+  interno apontando para fora é negado).
+- **Argumento não declarado é negado** (schema strict): declare na
+  política todo campo que a ferramenta pode receber.
+- **Painel/API local:** Origin só da porta do próprio servidor, Host
+  loopback (ou o `HOST` configurado). Defina `PORTEIRO_TOKEN` para exigir
+  `Authorization: Bearer <token>` em `/api/*`; sem token, `/api/policy`
+  mascara caminhos e hosts liberados.

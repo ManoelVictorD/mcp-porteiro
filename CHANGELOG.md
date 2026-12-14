@@ -2,6 +2,10 @@
 
 Formato: `tipo(escopo): descrição` (commits convencionais). Versão SemVer.
 
+## Não lançado — auditoria quíntupla 14/12/2026
+
+- `allowedPaths` com realpath (symlink interno→externo negado) e caminho relativo negado; argumento não declarado negado (strict); teto de escopo amarrado a annotations do upstream; Origin só da porta própria + Host loopback + token opcional p/ `/api/*` sem expor caminhos; auditoria com chaves redigidas; `limit` com clamp; catálogo de ameaças reescrito por superfície real.
+
 ## [1.0.0] — 2026-12-10
 
 Primeira versão pública (lote noturno 10/12/2026).

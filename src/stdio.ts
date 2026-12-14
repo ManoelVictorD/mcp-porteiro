@@ -15,7 +15,7 @@
 import { AuditLog } from "./audit.js";
 import { SdkBackend, type UpstreamTarget } from "./backend.js";
 import { PorteiraCore } from "./core.js";
-import { loadPolicyFile, PolicyError } from "./policy.js";
+import { loadPolicyFile } from "./policy.js";
 import { createProxyServer } from "./proxy-server.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
@@ -56,24 +56,4 @@ export async function serveStdio(options: ServeOptions): Promise<void> {
   await server.connect(transport);
 }
 
-export function parseUpstreamCommand(commandLine: string): UpstreamTarget {
-  const parts = commandLine.trim().split(/\s+/).filter((p) => p.length > 0);
-  if (parts.length === 0) {
-    throw new PolicyError("Comando do upstream vazio.");
-  }
-  const [command, ...args] = parts as [string, ...string[]];
-  return { kind: "stdio", command, args };
-}
-
-export function parseUpstreamUrl(url: string): UpstreamTarget {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw new PolicyError("URL do upstream inválida.");
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new PolicyError("URL do upstream deve ser http(s).");
-  }
-  return { kind: "http", url };
-}
+export { parseUpstreamCommand, parseUpstreamUrl } from "./command.js";

@@ -16,7 +16,8 @@
 import { writeFileSync } from "node:fs";
 import { AuditLog, writeVerificationReport } from "./audit.js";
 import { examplePolicy, loadPolicyFile, parsePolicy, PolicyError } from "./policy.js";
-import { parseUpstreamCommand, parseUpstreamUrl, serveStdio } from "./stdio.js";
+import { parseUpstreamCommand, parseUpstreamUrl } from "./command.js";
+import { serveStdio } from "./stdio.js";
 
 function usage(): string {
   return [

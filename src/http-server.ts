@@ -34,10 +34,18 @@ import { SdkBackend, type UpstreamTarget } from "./backend.js";
 import { PorteiraCore } from "./core.js";
 import { loadPolicyFile } from "./policy.js";
 import { createProxyServer } from "./proxy-server.js";
-import { parseUpstreamCommand, parseUpstreamUrl } from "./stdio.js";
+import { parseUpstreamCommand, parseUpstreamUrl } from "./command.js";
 import { SERVER_NAME, VERSION } from "./version.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65_535) {
+  console.error("[mcp-porteiro] PORT inválida: informe um inteiro entre 1 e 65535.");
+  process.exit(1);
+}
+// Token local opcional p/ /api/* (14/12): se PORTEIRO_TOKEN estiver
+// definido, /api/* exige Authorization: Bearer <token> ou o header
+// x-porteiro-token. Sem token, /api/policy não expõe caminhos absolutos.
+const API_TOKEN = process.env.PORTEIRO_TOKEN ?? "";
 const HOST = process.env.HOST ?? "127.0.0.1";
 const MAX_BODY_BYTES = 1 * 1024 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -91,10 +99,31 @@ function originAllowed(req: IncomingMessage): boolean {
   if (origin === undefined) return true;
   try {
     const url = new URL(origin);
-    return url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1" && url.hostname !== "[::1]" && url.hostname !== "::1") return false;
+    // Só a porta do PRÓPRIO servidor (14/12): outra app local não chama.
+    const effectivePort = url.port === "" ? (url.protocol === "https:" ? 443 : 80) : Number(url.port);
+    return effectivePort === PORT;
   } catch {
     return false;
   }
+}
+
+/** Host precisa ser loopback ou o HOST configurado (anti DNS-rebinding). */
+function hostAllowed(req: IncomingMessage): boolean {
+  const hostHeader = req.headers.host;
+  if (hostHeader === undefined) return false;
+  const host = hostHeader.startsWith("[")
+    ? hostHeader.slice(0, hostHeader.indexOf("]") + 1)
+    : (hostHeader.split(":")[0] ?? "");
+  if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1") return true;
+  return HOST !== "0.0.0.0" && HOST !== "::" && host === HOST;
+}
+
+function apiAuthorized(req: IncomingMessage): boolean {
+  if (API_TOKEN === "") return true;
+  const auth = req.headers.authorization ?? "";
+  const headerToken = req.headers["x-porteiro-token"];
+  return auth === `Bearer ${API_TOKEN}` || headerToken === API_TOKEN;
 }
 
 function rateLimited(ip: string): number | null {
@@ -191,8 +220,16 @@ async function main(): Promise<void> {
     const path = url.pathname;
     const ip = req.socket.remoteAddress ?? "desconhecido";
 
+    if (!hostAllowed(req)) {
+      sendJson(res, 403, { error: "host não permitido" });
+      return;
+    }
     if (!originAllowed(req)) {
       sendJson(res, 403, { error: "origem não permitida" });
+      return;
+    }
+    if (path.startsWith("/api/") && !apiAuthorized(req)) {
+      sendJson(res, 401, { error: "não autorizado" });
       return;
     }
     const retryAfter = rateLimited(ip);
@@ -250,8 +287,10 @@ async function main(): Promise<void> {
               maxScope: tool.maxScope ?? null,
               maxArgsBytes: tool.maxArgsBytes,
               rateLimitPerMinute: tool.rateLimitPerMinute,
-              allowedPaths: tool.allowedPaths,
-              allowedHosts: tool.allowedHosts,
+              // Sem token configurado, não expõe caminho absoluto nem
+              // host liberado: só a contagem (14/12, importante 5).
+              allowedPaths: API_TOKEN === "" ? tool.allowedPaths.map(() => "[pasta liberada]") : tool.allowedPaths,
+              allowedHosts: API_TOKEN === "" ? tool.allowedHosts.map(() => "[host liberado]") : tool.allowedHosts,
               args: tool.args,
               reason: tool.reason,
             },
@@ -279,7 +318,8 @@ async function main(): Promise<void> {
     }
 
     if (path === "/api/audit" && req.method === "GET") {
-      const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") ?? 100)));
+      const rawLimit = Number(url.searchParams.get("limit") ?? 100);
+      const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, Math.floor(rawLimit))) : 100;
       sendJson(res, 200, { entries: audit.last(limit), chain: audit.verify() });
       return;
     }

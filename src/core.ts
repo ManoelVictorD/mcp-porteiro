@@ -22,6 +22,8 @@ import { buildArgsSchema, SCOPE_RISK, type PorteiraPolicy, type Scope } from "./
 import { RateLimiter } from "./ratelimit.js";
 import {
   redactSecrets,
+  safeArgKey,
+  safeToolName,
   sanitizeDescription,
   sanitizeSchemaText,
   scanArguments,
@@ -41,7 +43,9 @@ export interface ExposedTool extends Tool {
 
 function argKeysOf(args: unknown): string[] {
   if (isRecord(args)) {
-    return Object.keys(args).sort();
+    // Redigidas/truncadas e com teto de quantidade: segredo como nome
+    // de chave não entra na auditoria (14/12, importante 6).
+    return Object.keys(args).sort().slice(0, 50).map(safeArgKey);
   }
   return [];
 }
@@ -133,11 +137,14 @@ export class PorteiraCore {
     const started = Date.now();
     const keys = argKeysOf(args);
     const bytes = argBytesOf(args);
-    const deny = (reason: string, category: string, retryAfterSeconds?: number): Decision => {
+    const deny = (rawReason: string, category: string, retryAfterSeconds?: number): Decision => {
+      // Reason nunca carrega segredo (ex.: mensagem do Zod strict cita
+      // as chaves não reconhecidas — 14/12).
+      const reason = redactSecrets(rawReason).text.slice(0, 300);
       this.audit.record({
         event: "chamada",
         decision: "bloqueado",
-        tool: name,
+        tool: safeToolName(name),
         reason,
         argKeys: keys,
         argBytes: bytes,
@@ -206,19 +213,54 @@ export class PorteiraCore {
       }
     }
 
+    // Escopo x annotations do upstream (14/12, importante 4): o teto por
+    // palavra-chave nos argumentos é HEURÍSTICO (declarado no README e
+    // no THREAT-MODEL); a amarra forte é a ferramenta: se o upstream
+    // declara a tool como não-readOnly/destrutiva e o teto da política
+    // é só leitura (ou abaixo de delete p/ destrutiva), nega fail-closed.
+    // Sem annotations, vale a política + heurística (residual declarado).
+    try {
+      const upstreamTool = (await this.ensureUpstreamTools()).find((t) => t.name === name);
+      const ann = upstreamTool?.annotations;
+      if (ann !== undefined) {
+        if (ann.readOnlyHint === false && ceiling === "read") {
+          return deny("ferramenta declarada como escrita pelo upstream acima do teto read", "scope-annotation-mismatch");
+        }
+        if (ann.destructiveHint === true && SCOPE_RISK[ceiling] < SCOPE_RISK.delete) {
+          return deny("ferramenta declarada destrutiva pelo upstream acima do teto da política", "scope-annotation-mismatch");
+        }
+        if (ann.openWorldHint === true && ceiling === "read" && !toolPolicy.scopes.includes("network")) {
+          return deny("ferramenta declarada open-world pelo upstream sem escopo network na política", "scope-annotation-mismatch");
+        }
+      }
+    } catch {
+      return deny("não foi possível conferir as annotations do upstream", "upstream-error");
+    }
+
     // Chamada ao upstream com timeout (A20) — falha fechada em erro/timeout.
+    // Timeout NÃO cancela efeito já iniciado no upstream (o SDK não
+    // propaga cancelamento aqui): a negação é auditada como efeito
+    // desconhecido, nunca como "não aconteceu" (14/12, melhoria 10).
     let result: CallToolResult;
     try {
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const timeout = new Promise<never>((_resolve, reject) => {
-        setTimeout(() => {
-          reject(new Error("Tempo esgotado na chamada ao upstream."));
+        timer = setTimeout(() => {
+          reject(new Error("upstream-timeout-unknown-effect"));
         }, this.policy.upstreamTimeoutMs);
       });
-      result = await Promise.race([
-        this.backend.callTool(name, parsed.data),
-        timeout,
-      ]);
-    } catch {
+      try {
+        result = await Promise.race([
+          this.backend.callTool(name, parsed.data),
+          timeout,
+        ]);
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === "upstream-timeout-unknown-effect") {
+        return deny("timeout ao chamar o upstream — efeito desconhecido (pode ter concluído)", "upstream-timeout-unknown-effect");
+      }
       return deny("falha ao chamar o servidor upstream", "upstream-error");
     }
 
@@ -247,10 +289,19 @@ export class PorteiraCore {
         redactions += redacted.redactions;
         return { ...block, resource: { ...block.resource, text: redacted.text } };
       }
+      // Blob/imagem/áudio não são redigíveis como texto: removidos em
+      // vez de repassados crus (needs_validation 14/12 fechado).
+      if (block.type === "resource" || block.type === "image" || block.type === "audio") {
+        return { type: "text" as const, text: "[bloco binário removido pelo porteiro]" };
+      }
       return block;
     });
+    const { structuredContent: _dropped, ...resultSemEstruturado } = result as CallToolResult & {
+      structuredContent?: unknown;
+    };
+    void _dropped;
     const finalResult: CallToolResult = {
-      ...result,
+      ...resultSemEstruturado,
       content: [
         { type: "text", text: UNTRUSTED_DATA_MARKER },
         ...cleaned,
@@ -260,7 +311,7 @@ export class PorteiraCore {
     this.audit.record({
       event: "chamada",
       decision: "permitido",
-      tool: name,
+      tool: safeToolName(name),
       reason: redactions > 0 ? `permitida com ${String(redactions)} redação(ões) de segredo na resposta` : "permitida",
       argKeys: keys,
       argBytes: bytes,

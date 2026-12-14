@@ -109,6 +109,33 @@ export function parsePolicy(data: unknown): PorteiraPolicy {
       `Política inválida: ${first?.path.join(".") ?? "política"} — ${first?.message ?? "formato inválido"}`,
     );
   }
+  // allowedPaths precisa ser absoluto e pattern precisa compilar sem
+  // heurística de ReDoS — validado na carga, não na chamada (14/12).
+  for (const [name, tool] of Object.entries(result.data.tools)) {
+    for (const base of tool.allowedPaths) {
+      if (!base.startsWith("/") && !/^[A-Za-z]:[\\/]/.test(base)) {
+        throw new PolicyError(
+          `Política inválida: allowedPaths de "${name}" precisa ser caminho absoluto.`,
+        );
+      }
+    }
+    for (const [argName, rule] of Object.entries(tool.args)) {
+      if (rule.pattern !== undefined) {
+        try {
+          new RegExp(rule.pattern);
+        } catch {
+          throw new PolicyError(
+            `Política inválida: pattern de "${name}.${argName}" não compila.`,
+          );
+        }
+        if (/\([^)]*[+*][^)]*\)[+*]|\\[1-9]/.test(rule.pattern)) {
+          throw new PolicyError(
+            `Política inválida: pattern de "${name}.${argName}" tem quantificador aninhado ou backreference (risco de ReDoS).`,
+          );
+        }
+      }
+    }
+  }
   // Coerência: maxScope nunca pode ser menor que um escopo listado.
   for (const [name, tool] of Object.entries(result.data.tools)) {
     const ceiling = tool.maxScope;
@@ -145,9 +172,10 @@ export function loadPolicyFile(path: string): PorteiraPolicy {
 
 /**
  * Constrói o schema Zod dos argumentos de uma ferramenta a partir das
- * regras declarativas da política. Campos não declarados são PERMITIDOS
- * (o schema é aberto), mas passam pela varredura de segurança de
- * `sanitize.ts` — a validação declarativa é o piso, não o teto.
+ * regras declarativas da política. Campos não declarados são NEGADOS
+ * (.strict(), auditoria 14/12): `confirm:true`/`recursive:true` que a
+ * política nunca declarou não chegam ao upstream. Declare na política
+ * todo argumento que a ferramenta pode receber.
  */
 export function buildArgsSchema(tool: ToolPolicy): z.ZodType<Record<string, unknown>> {
   const shape: Record<string, z.ZodType> = {};
@@ -183,7 +211,7 @@ export function buildArgsSchema(tool: ToolPolicy): z.ZodType<Record<string, unkn
     }
     shape[name] = rule.required ? field : field.optional();
   }
-  return z.object(shape).loose();
+  return z.object(shape).strict();
 }
 
 /** Política de exemplo embutida (usada pelos testes e pelo `--init`). */
