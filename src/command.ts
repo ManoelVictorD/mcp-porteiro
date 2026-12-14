@@ -16,7 +16,7 @@ export function parseUpstreamCommand(commandLine: string): UpstreamTarget {
     const ch = commandLine[i] ?? "";
     if (quote !== null) {
       if (ch === quote) quote = null;
-      else if (ch === "\\" && quote === '"' && i + 1 < commandLine.length) i += 1; current += commandLine[i] ?? "";
+      else if (ch === "\\" && quote === '"' && i + 1 < commandLine.length) { i += 1; current += commandLine[i] ?? ""; }
       else current += ch;
       continue;
     }
