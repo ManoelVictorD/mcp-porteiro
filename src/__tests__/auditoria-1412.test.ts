@@ -59,7 +59,11 @@ class Backend1412 implements ToolBackend {
 describe("auditoria 14/12 — strict, annotations, auditoria", () => {
   it("campo extra confirm:true é negado e auditado sem vazar chave-segredo", async () => {
     const backend = new Backend1412();
-    backend.tools[0] = { ...backend.tools[0]!, annotations: { readOnlyHint: true } };
+    const toolOriginal = backend.tools[0];
+    if (!toolOriginal) {
+      throw new Error("fixture inválida: Backend1412 sem tool inicial");
+    }
+    backend.tools[0] = { ...toolOriginal, annotations: { readOnlyHint: true } };
     const audit = new AuditLog();
     const core = new PorteiraCore(examplePolicy(), backend, audit);
     const segredo = "ghp_" + "abcdefghij1234567890";

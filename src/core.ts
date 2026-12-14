@@ -296,10 +296,12 @@ export class PorteiraCore {
       }
       return block;
     });
-    const { structuredContent: _dropped, ...resultSemEstruturado } = result as CallToolResult & {
+    // structuredContent não passa pela redação de texto: removido da cópia
+    // em vez de repassado cru ao agente.
+    const resultSemEstruturado = { ...result } as CallToolResult & {
       structuredContent?: unknown;
     };
-    void _dropped;
+    delete resultSemEstruturado.structuredContent;
     const finalResult: CallToolResult = {
       ...resultSemEstruturado,
       content: [
