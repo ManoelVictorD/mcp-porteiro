@@ -140,12 +140,27 @@ async function main() {
   try {
     await esperaSaude();
 
+    // No CI o CHROME_BIN é o google-chrome completo do runner (não o
+    // headless-shell): ele exige --headless=new e as flags de container;
+    // com "--headless" puro + stderr descartado a falha era cega
+    // (auditoria 15/12/2026). O headless-shell já é headless por natureza.
+    const ehHeadlessShell = chromeBin.includes("headless-shell");
     chrome = spawn(
       chromeBin,
       [
-        "--headless",
+        ehHeadlessShell ? "--headless" : "--headless=new",
         "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
         "--disable-gpu",
+        "--disable-software-rasterizer",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-extensions",
+        "--disable-background-networking",
+        "--disable-sync",
+        "--mute-audio",
+        "--remote-debugging-address=127.0.0.1",
         `--remote-debugging-port=${DEBUG_PORT}`,
         "--user-data-dir=" + userDataDir,
         "about:blank",
@@ -203,15 +218,24 @@ async function main() {
     await envia("Log.enable");
     await envia("Page.enable");
     await envia("Page.navigate", { url: `${BASE}/` });
-    await sleep(4000);
     // Asserção de montagem (auditoria 15/12/2026): console silencioso
     // sobre página quebrada não passa — título e controles têm de existir.
-    const montagem = await envia("Runtime.evaluate", {
-      expression: "document.title + '|' + !!document.getElementById('form-simular')",
-      returnByValue: true,
-    });
-    const valorMontagem = montagem?.result?.result?.value ?? montagem?.result?.value;
-    if (montagem?.exceptionDetails || !String(valorMontagem ?? "").includes("mcp-porteiro|true")) {
+    // Correção 15/12: a asserção anterior procurava "mcp-porteiro|true"
+    // no texto "mcp-porteiro — Painel do Porteiro|true" — nunca casava,
+    // mesmo com o painel montado. Agora avalia o booleano direto e
+    // aguarda a montagem com polling (sem sleep fixo frágil no runner).
+    let montou = false;
+    const limiteMontagem = Date.now() + 30_000;
+    while (Date.now() < limiteMontagem && !montou) {
+      const montagem = await envia("Runtime.evaluate", {
+        expression:
+          "document.title.includes('mcp-porteiro') && !!document.getElementById('form-simular')",
+        returnByValue: true,
+      });
+      montou = montagem?.result?.value === true && !montagem?.exceptionDetails;
+      if (!montou) await sleep(500);
+    }
+    if (!montou) {
       throw new Error("painel não montou (título/formulário ausentes)");
     }
 
