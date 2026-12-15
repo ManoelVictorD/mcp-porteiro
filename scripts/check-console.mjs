@@ -204,13 +204,23 @@ async function main() {
     await envia("Page.enable");
     await envia("Page.navigate", { url: `${BASE}/` });
     await sleep(4000);
+    // Asserção de montagem (auditoria 15/12/2026): console silencioso
+    // sobre página quebrada não passa — título e controles têm de existir.
+    const montagem = await envia("Runtime.evaluate", {
+      expression: "document.title + '|' + !!document.getElementById('form-simular')",
+      returnByValue: true,
+    });
+    const valorMontagem = montagem?.result?.result?.value ?? montagem?.result?.value;
+    if (montagem?.exceptionDetails || !String(valorMontagem ?? "").includes("mcp-porteiro|true")) {
+      throw new Error("painel não montou (título/formulário ausentes)");
+    }
 
     // Interação básica: os 4 casos de simulação + atualização do painel.
     // O caso permitido usa o caminho da pasta de demonstração desta
     // execução (a política temporária só libera ela); os outros 3 usam
     // os atalhos do painel (todos bloqueados).
     const caminhoPermitido = `${demoDir}/nota.txt`;
-    await envia("Runtime.evaluate", {
+    const interacao = await envia("Runtime.evaluate", {
       expression:
         "document.querySelector('[data-caso=\"fora\"]').click();" +
         "document.querySelector('[data-caso=\"ferramenta\"]').click();" +
@@ -220,6 +230,9 @@ async function main() {
         "document.getElementById('form-simular').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));" +
         "document.getElementById('botao-atualizar').click();",
     });
+    if (interacao?.exceptionDetails) {
+      throw new Error("interação no painel lançou exceção (seletor ausente?)");
+    }
     await sleep(4000);
 
     ws.close();

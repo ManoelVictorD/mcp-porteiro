@@ -28,6 +28,7 @@
 import { createServer as createHttpServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
+import { timingSafeEqual } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { AuditLog, computeMetrics } from "./audit.js";
 import { SdkBackend, type UpstreamTarget } from "./backend.js";
@@ -123,7 +124,13 @@ function apiAuthorized(req: IncomingMessage): boolean {
   if (API_TOKEN === "") return true;
   const auth = req.headers.authorization ?? "";
   const headerToken = req.headers["x-porteiro-token"];
-  return auth === `Bearer ${API_TOKEN}` || headerToken === API_TOKEN;
+  // Comparação em tempo constante (auditoria 15/12/2026).
+  const igual = (a: string, b: string): boolean => {
+    const ba = Buffer.from(a); const bb = Buffer.from(b);
+    return ba.length === bb.length && timingSafeEqual(ba, bb);
+  };
+  return igual(auth, `Bearer ${API_TOKEN}`) ||
+    (typeof headerToken === "string" && igual(headerToken, API_TOKEN));
 }
 
 function rateLimited(ip: string): number | null {

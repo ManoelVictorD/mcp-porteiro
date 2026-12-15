@@ -186,3 +186,7 @@ Superfície real: proxy MCP stdio+HTTP com painel local e demo estática, entre 
 | 38 | Backup/ransomware | N/A | auditoria JSONL é do operador; rotação/backup fora do produto, teto de leitura 64 MB em `audit.ts` |
 | 39 | Log forjado/ausente | sim | auditoria hash-chain de permitido/bloqueado em `audit.ts`, verificação `verify()`; chaves/tool redigidas antes de gravar |
 | 40 | Licença/a11y/performance | sim | MIT; painel/demo com console-check; performance por tetos de bytes/timeout em `policy.ts` |
+
+## A49 conferência nominal (15/12/2026)
+
+Conferência nominal sem acessar URL: os arquivos do repo trazem URLs de canário **divergentes** entre si (hashes distintos). Qual token é o válido não é provable localmente; unificação aguarda geração/confirmação com o cartão do Manoel — nenhum token inventado, nenhuma URL acessada ou removida. A trava atual confere presença do domínio, não igualdade nominal: registrado como gap até a unificação.

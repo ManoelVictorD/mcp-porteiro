@@ -200,8 +200,13 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
-      - name: Instalar chromium headless shell
-        run: npx -y playwright@1.57.0 install chromium-headless-shell --with-deps
+      # Sem download fora do lockfile (A36, auditoria 15/12/2026): usa o
+      # Chrome pré-instalado no runner, como os repos irmãos.
+      - name: Localizar Chrome pré-instalado no runner
+        run: |
+          bin="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)"
+          test -n "$bin"
+          echo "CHROME_BIN=$bin" >> "$GITHUB_ENV"
       - name: Verificar console da demo
         run: npm run check:console
 

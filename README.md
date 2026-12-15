@@ -59,7 +59,7 @@ O repositório traz um servidor MCP **inseguro de propósito** (`examples/servid
 ```bash
 git clone https://github.com/ManoelVictorD/mcp-porteiro.git
 cd mcp-porteiro
-npm install
+npm ci
 npm run build
 
 # Painel web + MCP por HTTP (recomendado para ver funcionando):
@@ -112,7 +112,7 @@ O log registra **só as chaves** dos argumentos e o tamanho — nunca os valores
 ## Testes
 
 ```bash
-npm test            # 60 testes (vitest)
+npm test            # 99 testes (vitest)
 npm run test:coverage
 npm run lint && npm run typecheck
 npm run check:console   # console do painel totalmente silencioso (0 mensagens)
