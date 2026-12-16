@@ -40,10 +40,10 @@
 
   <section class="cartao" aria-labelledby="titulo-ferramentas">
     <h2 id="titulo-ferramentas">O que o servidor oferece × o que o agente enxerga</h2>
-    <table>
+    <div class="tabela-rolavel"><table>
       <thead><tr><th>Ferramenta</th><th>Descrição original (upstream)</th><th>O que o agente recebe</th><th>Decisão</th></tr></thead>
       <tbody id="tabela-ferramentas"></tbody>
-    </table>
+    </table></div>
   </section>
 
   <section class="cartao" aria-labelledby="titulo-simular">
@@ -74,10 +74,10 @@
   <section class="cartao" aria-labelledby="titulo-auditoria">
     <h2 id="titulo-auditoria">Auditoria — decisões desta sessão</h2>
     <p class="explicacao">Cada linha tem hash SHA-256 encadeado à anterior (calculado no navegador). Valores de argumentos nunca aparecem — só as chaves.</p>
-    <table>
+    <div class="tabela-rolavel"><table>
       <thead><tr><th>#</th><th>Ferramenta</th><th>Decisão</th><th>Motivo</th><th>Hash</th></tr></thead>
       <tbody id="tabela-auditoria"></tbody>
-    </table>
+    </table></div>
     <p class="vazio" id="auditoria-vazio">Nenhuma decisão registrada ainda — simule uma chamada acima.</p>
   </section>
 
