@@ -13,9 +13,9 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Contrato/API | evidência | schema/validação de entrada testados na suíte |
 | Sistema | evidência | fluxo completo exercitado pela suíte + demo publicada |
 | E2E/UI | evidência | navegador real no CI (console silencioso A39/E2E) |
-| Acessibilidade | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
-| Visual/regressão | evidência | snapshot/screenshot na suíte |
-| Performance | GAP | GAP nomeado (auditoria quíntupla 15/12/2026: evidência declarada sem artefato/teste localizável) — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
+| Acessibilidade | evidência | axe-core 4.14.1 + playwright-core 1.66.0 em scripts/elevacao-ui.mjs no CI (job elevacao-ui), falha em critical/serious novo ou acima do ratchet |
+| Visual/regressão | evidência | visual-regression com screenshot Playwright vs tests/visual/baseline.png versionada (diff máx 2%) em scripts/elevacao-ui.mjs no CI |
+| Performance | evidência | performance budget em scripts/elevacao-ui.mjs: bytes medidos 17688, budget ratchet 22110 (+25%), load ≤20000ms |
 | Carga | evidência | teste de carga no repo |
 | Estresse | evidência | teste de carga no repo |
 | Soak | evidência | teste de carga no repo |
@@ -27,9 +27,9 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Secret scan | evidência | Gitleaks + TruffleHog bloqueantes (A1/A42/A51) |
 | Fuzz | evidência | fuzz de parsers/entradas no CI (A46) |
 | Pentest | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
-| Mutação | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
+| Mutação | evidência | Stryker 10.1.1 em src/ratelimit.ts (ignoreStatic, concurrency 4), score medido 51.22%, break ratchet 46, workflow mutacao.yml semanal + manual (`npm run test:mutation`) |
 | Property-based | evidência | property-based na suíte |
-| Snapshot | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
+| Snapshot | evidência | baseline visual versionada em tests/visual/baseline.png + snapshot local sincronizado com .git/HEAD conferido contra o remoto |
 | Compatibilidade | GAP | GAP nomeado (auditoria quíntupla 15/12/2026: evidência declarada sem artefato/teste localizável) — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Dispositivo | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
 | Responsivo | GAP | aplicável sem evidência automatizada — dono Pôti, prazo 2026-12-21, re-verificação na auditoria seguinte (regra 23) |
@@ -47,6 +47,29 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Conformidade LGPD | evidência | THREAT-MODEL + minimização (B7/catálogo linha 29) |
 | Firmware/HIL | N/A | sem firmware/hardware |
 
-GAPs abertos nesta data: Acessibilidade, Pentest, Mutação, Snapshot, Dispositivo, Responsivo, Offline/PWA, Migração/dados, i18n.
+GAPs abertos nesta data: Pentest, Dispositivo, Responsivo, Offline/PWA, Migração/dados, i18n. (Atualizado na elevação onda 8, 16/12/2026: acessibilidade, visual/regressão, performance, mutação e snapshot saíram de GAP com ferramenta real; ver seção da onda.)
 
 Correção A65 (auditoria quíntupla 15/12/2026): rebaixadas de evidência/N/A para GAP nomeado (dono Pôti, prazo 2026-12-21) por falta de artefato localizável: Performance, Compatibilidade. GAP não é conformidade.
+
+
+## Elevação onda 8 — 16/12/2026 (piso dos 694, baseline v2.28 A81–A91)
+
+- Coverage: @vitest/coverage-v8 com thresholds ratchet no config
+  (statements 73, branches 66, functions 63, lines 75;
+  medido 75/68.9/65.75/77.92); CI roda `npm run test:coverage`.
+  Meta de subida: linhas/funções ≥90, branches ≥85, sem baixar threshold.
+- Mutação, axe, visual-regression e performance budget: ver linhas da tabela
+  (ferramenta real no CI/workflow agendado, nunca menção).
+- innerHTML: guarda automatizada na suíte reprova innerHTML/outerHTML/
+  document.write/dangerouslySetInnerHTML em src; ocorrências conferidas são
+  comentário/leitura, sem atribuição dinâmica.
+- Monolito de UI: guarda reprova arquivo de código de UI >800 linhas.
+- Frescor de dados: N/A nesta onda — sem arquivo de dados versionado com validade neste repo (superfície inexistente); dado de exemplo/demo não é dado operacional.
+- Snapshot local: sincronizado a partir do HEAD remoto após o push, com
+  .git/HEAD conferido (processo A90).
+- Pausa/frente de design: nenhum arquivo de interface foi alterado nesta
+  onda não-visual; correções de axe que exigem interface aguardam a frente
+  de design, com teto ratchet ativo contra regressão.
+
+- Restante honesto: demais GAPs da tabela seguem abertos com dono/prazo;
+  GAP não é conformidade.

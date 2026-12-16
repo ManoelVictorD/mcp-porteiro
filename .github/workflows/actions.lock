@@ -36,6 +36,9 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25'
     '.github/workflows/uptime.yml': []
+    '.github/workflows/mutacao.yml':
+        - 'actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3'
+        - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
 dependencies:
     'actions/checkout@11d5960a326750d5838078e36cf38b85af677262':
         ref: 'v4.4.0'

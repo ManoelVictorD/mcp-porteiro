@@ -52,7 +52,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Testes
-        run: npm test
+        run: npm run test:coverage
 
   gitleaks:
     name: gitleaks (segredos, histórico completo)
@@ -286,3 +286,26 @@ jobs:
           inputs: .github/workflows/
           advanced-security: false
           online-audits: false
+
+  elevacao-ui:
+    name: Elevação UI (axe, visual-regression, performance budget)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - run: npm ci
+      - name: Confirmar Chrome pré-instalado no runner
+        run: |
+          command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }
+      - name: Axe + visual-regression + performance budget
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: npm run test:ui-elevacao

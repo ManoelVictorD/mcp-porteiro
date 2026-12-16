@@ -12,3 +12,6 @@ Thumbs.db
 .idea/
 .tmp-porteiro/
 audit.jsonl
+
+# Elevação onda 8 (artefatos gerados)
+.stryker-tmp/

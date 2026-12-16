@@ -1,0 +1,29 @@
+# Mutação (elevação onda 8, 16/12/2026): Stryker no módulo puro,
+# semanal + manual. Actions pinadas por SHA (actions.lock).
+name: Mutação (Stryker)
+
+on:
+  schedule:
+    - cron: "47 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - run: npm ci
+      - name: Stryker
+        run: npm run test:mutation
