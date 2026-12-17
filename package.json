@@ -58,5 +58,9 @@
     "test:ui-elevacao": "node scripts/elevacao-ui.mjs"
   },
   "type": "module",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "overrides": {
+    "qs": "^6.16.1",
+    "minimatch": "^11.0.8"
+  }
 }
