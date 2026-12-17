@@ -72,6 +72,7 @@ main {
   gap: 1.25rem;
 }
 .cartao {
+  min-width: 0;
   background: var(--papel);
   border: 1px solid var(--linha);
   border-radius: 10px;
@@ -165,3 +166,6 @@ footer { max-width: 1080px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--m
   .cartao { padding: 1rem; }
   #politica dl { grid-template-columns: 1fr; }
 }
+
+.tabela-rolagem { overflow-x: auto; max-width: 100%; }
+.tabela-rolagem table { min-width: 520px; }

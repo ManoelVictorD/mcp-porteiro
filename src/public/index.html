@@ -17,9 +17,9 @@
       <p class="subtitulo">O porteiro entre o agente de IA e os servidores MCP</p>
     </div>
   </div>
-  <div class="estado" id="estado">
+  <div class="estado" id="estado" role="status" aria-busy="true">
     <span class="ponto" aria-hidden="true"></span>
-    <span id="estado-texto">Conectando…</span>
+    <span id="estado-texto">Carregando — conectando ao porteiro…</span>
   </div>
 </header>
 
@@ -39,10 +39,10 @@
   <section class="cartao" aria-labelledby="titulo-ferramentas">
     <h2 id="titulo-ferramentas">Ferramentas que o agente enxerga</h2>
     <p class="explicacao">Só a allowlist chega ao agente. O servidor inseguro oferece 5 ferramentas; o porteiro expõe 2.</p>
-    <table id="tabela-ferramentas">
+    <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de ferramentas expostas (rolável)"><table id="tabela-ferramentas">
       <thead><tr><th>Ferramenta</th><th>Descrição exposta</th><th>Higienizada</th></tr></thead>
       <tbody></tbody>
-    </table>
+    </table></div>
     <p class="vazio" id="ferramentas-vazio" hidden>Nenhuma ferramenta exposta no momento.</p>
   </section>
 
@@ -79,10 +79,10 @@
   <section class="cartao" aria-labelledby="titulo-auditoria">
     <h2 id="titulo-auditoria">Auditoria — últimas decisões</h2>
     <p class="explicacao">Cada linha tem hash encadeado à anterior. Valores de argumentos nunca aparecem aqui — só as chaves e o tamanho.</p>
-    <table id="tabela-auditoria">
+    <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de auditoria (rolável)"><table id="tabela-auditoria">
       <thead><tr><th>#</th><th>Hora</th><th>Ferramenta</th><th>Decisão</th><th>Motivo</th><th>Hash</th></tr></thead>
       <tbody></tbody>
-    </table>
+    </table></div>
     <p class="vazio" id="auditoria-vazio" hidden>Nenhuma decisão registrada ainda.</p>
     <button type="button" id="botao-atualizar">Atualizar painel</button>
   </section>

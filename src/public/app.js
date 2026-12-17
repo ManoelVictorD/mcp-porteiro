@@ -42,6 +42,7 @@ async function carregarTudo() {
       fetchJson("/api/audit?limit=50"),
     ]);
     estado.classList.add("ok");
+    estado.removeAttribute("aria-busy");
     $("estado-texto").textContent = "Porteiro de plantão";
 
     $("metrica-total").textContent = String(metrics.total);
@@ -116,7 +117,8 @@ async function carregarTudo() {
     }
   } catch {
     estado.classList.remove("ok");
-    $("estado-texto").textContent = "Porteiro fora do ar — verifique o servidor local";
+    estado.removeAttribute("aria-busy");
+    $("estado-texto").textContent = "Erro: porteiro fora do ar — verifique o servidor local e recarregue";
   }
 }
 

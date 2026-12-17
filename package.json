@@ -55,7 +55,8 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "test:mutation": "stryker run",
-    "test:ui-elevacao": "node scripts/elevacao-ui.mjs"
+    "test:ui-elevacao": "node scripts/elevacao-ui.mjs",
+    "test:qa-visual": "node scripts/qa-visual.mjs"
   },
   "type": "module",
   "version": "1.0.0",

@@ -309,3 +309,7 @@ jobs:
         env:
           CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
         run: npm run test:ui-elevacao
+      - name: QA visual 3 viewports + axe + baseline + console zero + estados (A94-A96)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/qa-visual.mjs

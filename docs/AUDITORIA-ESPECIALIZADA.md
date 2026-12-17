@@ -42,3 +42,19 @@ enviar_para, overflow 0px, erros de console 0; mobile: HTTP 200, 9 elementos int
 executar_comando
 enviar_para, overflow 0px, erros de console 0. Captura pós-correção: desktop: overflow 0px, erros de console 0; tablet: overflow 0px, erros de console 0; mobile: overflow 0px, erros de console 0. |
 | AUD-08 Arsenal aplicado | PASSA | Cadeia referência→decisão→evidência em `docs/DESIGN.md` (baseline A92–A106, WCAG 2.2 AA, material do domínio; dashboard genérico rejeitado com motivo). |
+
+
+## Matriz de cobertura de estudo (A108) — fechamento 17/12/2026
+
+| Contemplado | Inserido agora | Evidência |
+|---|---|---|
+| QA visual 3 viewports, axe, console zero, estados | `scripts/qa-visual.mjs` + baseline `tests/visual-baselines/` no CI | screenshots 1440/768/390 olhados; axe critical/serious = 0 |
+| Identidade própria | oxblood/cobre/pergaminho serifado, porteiro de plantão | folha de contato do grupo 4 comparada entre irmãos |
+| Arsenal 17/12 (345→374) | getzep/graphiti: memória temporal N/A — auditoria é log encadeado por hash (proveniência); authelia: SSO N/A, porteiro local sem login multi-serviço | decisão registrada; watchlist sem licença não usada |
+| Testes antecipatórios (A109) | proveniência do log + prompt injection | suíte do repo, verde local e no CI |
+| Código limpo (A107) | lint + type reais no CI, sem monolito >800, sem TODO órfão | job de CI do repo |
+
+Cadeia referência→decisão→evidência: referência (arsenal 17/12 e
+baseline A92–A110) → decisão (acima, por tipo de projeto) →
+evidência (QA visual, axe, console zero, estados exercitados e CI
+verde no HEAD resultante deste fechamento; HEAD base b1c90f102e528554de98e6fd31a8495a493d34b6).
