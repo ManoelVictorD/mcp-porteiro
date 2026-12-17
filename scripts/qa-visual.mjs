@@ -126,6 +126,7 @@ if (!executablePath) {
 let falhas = 0;
 const checa = (nome, ok, detalhe = "") => {
   console.log(`${ok ? "OK  " : "FALHA"} ${nome}${detalhe ? ` — ${detalhe}` : ""}`);
+  if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error::qa-visual FALHA ${nome} ${detalhe}`);
   if (!ok) falhas += 1;
 };
 

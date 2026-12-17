@@ -1,7 +1,7 @@
 // Testes antecipatórios (A109): proveniência da auditoria + prompt injection.
 import { describe, expect, it } from "vitest";
-import { hashEntry } from "../audit";
-import { redactSecrets, sanitizeDescription } from "../sanitize";
+import { hashEntry } from "../audit.js";
+import { redactSecrets, sanitizeDescription } from "../sanitize.js";
 
 describe("antecipatorios: proveniencia do log de auditoria", () => {
   it("hash muda se qualquer campo muda (proveniencia)", () => {
