@@ -15,3 +15,9 @@ audit.jsonl
 
 # Elevação onda 8 (artefatos gerados)
 .stryker-tmp/
+
+# higiene elevação ESP-17
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

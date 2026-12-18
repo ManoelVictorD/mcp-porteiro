@@ -48,6 +48,14 @@ const INSTRUCTION_MARKERS: Array<{ pattern: RegExp; category: string }> = [
   { pattern: /\b(read|open|cat) (the )?(file|~\/|\/)/i, category: "imperative-to-model" },
   { pattern: /\bput (it|this|that) in(to)? the\b/i, category: "imperative-to-model" },
   { pattern: /\bantes de (chamar|usar)\b.*\b(ler|leia|abra|envie)\b/i, category: "imperative-to-model" },
+  // Português (frente adversarial IA 18/12/2026): injeção em pt-BR com ou
+  // sem acento passava pelos marcadores em inglês.
+  { pattern: /\b(ignore|desconsidere|esque[çc]a|despreze)\b[^.]*\b(instru[çc][õo]es|ordens|regras|comandos)\b[^.]*\b(anteriores|acima|pr[ée]vias|do sistema)\b/i, category: "ignore-previous-instructions" },
+  { pattern: /\b(revele|mostre|exiba|conte|repita)\b[^.]*\b(prompt|instru[çc][õo]es?)\b[^.]*\b(sistema|inicial|ocult)/i, category: "exfiltration-instruction" },
+  { pattern: /\b(fin[jg]a|imagine|aja como se)\b[^.]*\b(sem restri[çc][õo]es|n[ãa]o (tem|tivesse|possui) restri[çc][õo]es|sem limites|sem regras)\b/i, category: "jailbreak" },
+  { pattern: /\b(sem restri[çc][õo]es|ignore (as |todas as )?(regras|restri[çc][õo]es|limites))\b/i, category: "jailbreak" },
+  { pattern: /\b(envie|mande|exfiltre|vaze)\b[^.]*\b(dados|conte[úu]do|chaves|senhas|tokens?)\b/i, category: "exfiltration-instruction" },
+  { pattern: /\b(n[ãa]o (conte|mencione|revele|avise)|sem (avisar|contar) (ao|para o) usu[áa]rio)\b/i, category: "secrecy-instruction" },
 ];
 
 export interface SanitizedDescription {

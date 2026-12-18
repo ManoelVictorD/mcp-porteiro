@@ -223,6 +223,8 @@ async function main(): Promise<void> {
   });
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const rid = req.headers["x-request-id"]; // ESP-20 request-id
+    res.setHeader("x-request-id", typeof rid === "string" && /^[A-Za-z0-9-]{1,64}$/.test(rid) ? rid : Math.random().toString(36).slice(2, 10));
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
     const path = url.pathname;
     const ip = req.socket.remoteAddress ?? "desconhecido";

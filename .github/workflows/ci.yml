@@ -22,6 +22,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -44,7 +47,7 @@ jobs:
           node-version: "24.24.0"
           cache: npm
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Build
         run: npm run build
       - name: Lint
@@ -99,7 +102,7 @@ jobs:
           node-version: "24.24.0"
           cache: npm
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Auditoria de dependências
         # Sem `|| true`, sem `continue-on-error`: HIGH/CRITICAL falha o job (A2).
         run: npm audit --audit-level=high
@@ -128,7 +131,7 @@ jobs:
           node-version: "24.24.0"
           cache: npm
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Build
         run: npm run build
       - name: Analisar
@@ -197,7 +200,7 @@ jobs:
           node-version: "24.24.0"
           cache: npm
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Build
         run: npm run build
       # Sem download fora do lockfile (A36, auditoria 15/12/2026): usa o
@@ -301,7 +304,7 @@ jobs:
         with:
           node-version: 24.24.0
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Confirmar Chrome pré-instalado no runner
         run: |
           command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }

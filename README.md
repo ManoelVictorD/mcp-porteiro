@@ -173,3 +173,12 @@ Matriz de camadas de testes (baseline A65): [docs/MATRIZ-TESTES.md](docs/MATRIZ-
   loopback (ou o `HOST` configurado). Defina `PORTEIRO_TOKEN` para exigir
   `Authorization: Bearer <token>` em `/api/*`; sem token, `/api/policy`
   mascara caminhos e hosts liberados.
+
+## Como usar
+
+```bash
+npm ci --ignore-scripts
+npm start
+```
+
+Testes: rode a suíte do repositório antes de qualquer mudança (comando no `package.json`/CI). Contribuição: veja `CONTRIBUTING.md`.
