@@ -1,1 +1,3 @@
-
+# Desativa o processamento Jekyll no GitHub Pages (fonte docs/): sem isto,
+# arquivos .md com sintaxe de template quebram o build legacy e diretorios
+# com ponto, como .well-known/, sao ignorados no deploy por branch.

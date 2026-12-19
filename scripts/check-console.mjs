@@ -279,8 +279,9 @@ async function main() {
   if (mensagens.length === 0) {
     console.error("[check-console] console totalmente silencioso (0 mensagens).");
   } else {
+    // So a contagem vai para o log: o texto das mensagens vem da pagina
+    // e imprimi-lo seria injecao de log (CodeQL js/log-injection, alerta 3).
     console.error(`[check-console] FALHA: ${mensagens.length} mensagem(ns) no console.`);
-    for (const mensagem of mensagens) console.error(`[check-console] ${mensagem}`);
     process.exitCode = 1;
   }
 }
