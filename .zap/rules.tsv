@@ -1,0 +1,22 @@
+# ZAP baseline: regras (ESP-12, 2026-12-19, baseline A127)
+# IGNORE somente para header que o GitHub Pages nao permite definir;
+# compensacao: CSP via <meta>, frame-buster e conteudo publico estatico
+# sem credencial no alvo varrido. Qualquer outro alerta reprova
+# (fail_action: true) e HIGH reprova no gate A43.
+# Alvo varrido: pagina publica estatica no Pages. O backend ou servidor
+# deste repo nao e o alvo e nao esta coberto por estes IGNORE.
+10020	IGNORE	(Anti-clickjacking header: Pages sem header; frame-buster compensa)
+10021	IGNORE	(X-Content-Type-Options: Pages sem header)
+10035	IGNORE	(HSTS: Pages serve HTTPS; header nao configuravel)
+10038	IGNORE	(CSP header: CSP entregue via meta no HTML)
+10063	IGNORE	(Permissions-Policy: Pages sem header)
+10098	IGNORE	(Cross-domain: asset publico estatico do Pages, sem credencial)
+90004	IGNORE	(COEP: Pages sem header)
+90005	IGNORE	(COOP: Pages sem header)
+10015	IGNORE	(Cache-control: Pages sem header; conteudo publico estatico)
+10027	IGNORE	(Comentario suspeito: falso positivo pt-BR metodo/todo; codigo e publico)
+10049	IGNORE	(Cacheable content: Pages sem header; conteudo publico)
+10050	IGNORE	(Retrieved from cache: Pages/CDN publico)
+10055	IGNORE	(CSP sem fallback restante: frame-ancestors nao vale em meta e Pages nao da header; frame-buster compensa)
+10096	IGNORE	(Timestamp Disclosure: timestamp publico de asset estatico, sem dado sensivel)
+10109	IGNORE	(Modern Web Application: informativo, app estatico publico sem sessao)
