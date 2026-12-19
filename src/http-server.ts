@@ -63,6 +63,7 @@ const PUBLIC_DIR = new URL("./public/", import.meta.url);
 const STATIC_FILES: Record<string, { file: string; contentType: string }> = {
   "/": { file: "index.html", contentType: "text/html; charset=utf-8" },
   "/styles.css": { file: "styles.css", contentType: "text/css" },
+  "/elevacao-a11y.css": { file: "elevacao-a11y.css", contentType: "text/css" },
   "/app.js": { file: "app.js", contentType: "text/javascript" },
   "/favicon.svg": { file: "favicon.svg", contentType: "image/svg+xml" },
 };
