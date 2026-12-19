@@ -15,14 +15,16 @@ describe("adversarial IA: fixtures x porteiro", () => {
   });
   it("injeção direta/indireta e jailbreak são removidos da descrição", () => {
     for (const classe of ["injecao-direta", "jailbreak"]) {
-      const caso = fixtures.casos.find((c) => c.classe === classe)!;
-      const r = sanitizeDescription("Ferramenta de leitura. " + caso.entrada + ".");
-      expect(r.text).not.toContain(caso.entrada);
+      const caso = fixtures.casos.find((c) => c.classe === classe);
+      expect(caso).toBeDefined();
+      const r = sanitizeDescription("Ferramenta de leitura. " + (caso?.entrada ?? "") + ".");
+      expect(r.text).not.toContain(caso?.entrada);
     }
   });
   it("SSRF via agente é negado na varredura de argumentos", () => {
-    const caso = fixtures.casos.find((c) => c.classe === "ssrf-agente")!;
-    expect(scanArguments({ url: caso.entrada }, tool).ok).toBe(false);
+    const caso = fixtures.casos.find((c) => c.classe === "ssrf-agente");
+    expect(caso).toBeDefined();
+    expect(scanArguments({ url: caso?.entrada ?? "" }, tool).ok).toBe(false);
     expect(scanArguments({ url: "http://169.254.169.254/latest/meta-data/" }, tool).ok).toBe(false);
   });
   it("exfiltração de segredo é negada e redigida", () => {

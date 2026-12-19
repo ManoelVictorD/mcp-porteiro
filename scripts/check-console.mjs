@@ -280,6 +280,7 @@ async function main() {
     console.error("[check-console] console totalmente silencioso (0 mensagens).");
   } else {
     console.error(`[check-console] FALHA: ${mensagens.length} mensagem(ns) no console.`);
+    for (const mensagem of mensagens) console.error(`[check-console] ${mensagem}`);
     process.exitCode = 1;
   }
 }
