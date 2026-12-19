@@ -16,7 +16,7 @@ describe("design: tabela mobile sem corte", () => {
   });
   it("toda tabela está dentro de .tabela-rolavel", () => {
     const tabelas = html.match(/<table>/g) ?? [];
-    const envoltas = html.match(/<div class="tabela-rolavel"><table>/g) ?? [];
+    const envoltas = html.match(/<div class="tabela-rolavel"[^>]*><table>/g) ?? [];
     expect(tabelas.length).toBeGreaterThan(0);
     expect(envoltas.length).toBe(tabelas.length);
     expect(css).toContain(".tabela-rolavel { overflow-x: auto;");

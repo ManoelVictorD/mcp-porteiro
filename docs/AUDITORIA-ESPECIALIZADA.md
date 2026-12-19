@@ -58,3 +58,22 @@ Cadeia referência→decisão→evidência: referência (arsenal 17/12 e
 baseline A92–A110) → decisão (acima, por tipo de projeto) →
 evidência (QA visual, axe, console zero, estados exercitados e CI
 verde no HEAD resultante deste fechamento; HEAD base b1c90f102e528554de98e6fd31a8495a493d34b6).
+
+## Auditoria especializada de 2026-12-19 (correção na mesma passada)
+
+Auditor: AUD-04 (acessibilidade). HEAD base auditado: 39bb8ef1cc102450e58b8ff00889db1642f5eadd.
+
+Erro: axe serious scrollable-region-focusable x1 no bloco de comandos
+em mobile. O bloco com rolagem horizontal não era focável por teclado
+nem tinha nome acessível.
+
+Correção: o bloco de comandos e as duas regiões de tabela da página de
+demonstração ganharam tabindex 0, role region e aria-label descritivo
+em docs/index.html. Teste de regressão nomeado pelo erro em
+src/__tests__/auditoria-2026-12-19-scrollable-region-focusable.test.ts.
+
+Evidência: captura ao vivo antes com a violação em mobile e screenshot
+olhado sem sobreposição, corte ou informação fora de card. Depois,
+servindo docs localmente sem interceptação: axe zero, console sem
+erros e CLS 0,000 nos três viewports. Suíte local completa verde: 112
+testes em 12 arquivos.
