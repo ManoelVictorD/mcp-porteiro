@@ -4,6 +4,7 @@ Formato: `tipo(escopo): descrição` (commits convencionais). Versão SemVer.
 
 ## Não lançado — auditoria quíntupla 14/12/2026
 
+- Acessibilidade (20/12/2026): skip link real no HTML servido, com âncora para o conteúdo principal focável; a verificação de teclado agora exige a âncora e o alvo, não só a classe no CSS.
 - `allowedPaths` com realpath (symlink interno→externo negado) e caminho relativo negado; argumento não declarado negado (strict); teto de escopo amarrado a annotations do upstream; Origin só da porta própria + Host loopback + token opcional p/ `/api/*` sem expor caminhos; auditoria com chaves redigidas; `limit` com clamp; catálogo de ameaças reescrito por superfície real.
 
 ## [1.0.0] — 2026-12-10

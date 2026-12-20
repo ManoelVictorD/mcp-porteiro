@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary">
 </head>
 <body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo">
   <div class="marca">
     <span class="selo" aria-hidden="true">✦</span>
@@ -26,7 +27,7 @@
   <a class="botao-github" href="https://github.com/ManoelVictorD/mcp-porteiro">Ver no GitHub</a>
 </header>
 
-<main>
+<main id="conteudo" tabindex="-1">
   <section class="cartao intro" aria-labelledby="titulo-demo">
     <h2 id="titulo-demo">Demonstração interativa</h2>
     <p>Esta página simula no navegador o mesmo pipeline do proxy real: um servidor MCP inseguro oferece 5 ferramentas; o porteiro só expõe 2 ao agente, higieniza as descrições e decide cada chamada. Nada aqui sai do seu navegador — não há requisição de rede. O proxy de verdade está no repositório: <code>npm run demo</code>.</p>
