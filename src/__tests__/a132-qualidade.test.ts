@@ -1,4 +1,5 @@
 // @vitest-environment node
+/* global fetch, AbortSignal, setTimeout */
 // A132 (20/12/2026): qualidade executavel gerada da superficie real do repo.
 // Injecao de falha de rede (simula latencia, corte e timeout), inventario
 // de endpoints reconciliado contra API sombra e contrato de dados que
@@ -46,14 +47,14 @@ function endpointsDoCodigo(): string[] {
     }
     if (!/\.(py|js|mjs|cjs|ts|tsx|jsx)$/i.test(rel) || teste.test(rel)) continue;
     const t = readFileSync(join(RAIZ, rel), "utf8");
-    for (const m of t.matchAll(/\b(?:app|router|server|fastify)\.(get|post|put|patch|delete|all)\s*\(\s*['"`]([^'"`]+)['"`]/g)) eps.add(m[1].toUpperCase() + " " + m[2]);
-    for (const m of t.matchAll(/@(?:app|router)\.(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g)) eps.add(m[1].toUpperCase() + " " + m[2]);
-    for (const m of t.matchAll(/@app\.route\s*\(\s*['"]([^'"]+)['"]/g)) eps.add("ROUTE " + m[1]);
-    for (const m of t.matchAll(/\bfetch\s*\(\s*['"`]([^'"`]*?(?:\/api|https?:\/\/)[^'"`]*)['"`]/g)) eps.add("FETCH " + m[1].replace(/\$\{[^}]+\}/g, ":param").slice(0, 120));
-    for (const m of t.matchAll(/pathname\s*===?\s*['"](\/[^'"]*)['"]/g)) eps.add("PATH " + m[1]);
-    for (const m of t.matchAll(/\b(?:rota|path|caminho|route)\s*===?\s*['"](\/[^'"]*)['"]/g)) eps.add("PATH " + m[1]);
-    for (const m of t.matchAll(/\.match\(\s*\/(\^\\\/[^/]+(?:\\\/[^/]+)*)\//g)) eps.add("PATH-REGEX /" + m[1].replace(/\\\//g, "/").replace(/^\^\//, ""));
-    for (const m of t.matchAll(/Tool\(name\s*=\s*['"]([^'"]+)['"]/g)) eps.add("MCP-TOOL " + m[1]);
+    for (const m of t.matchAll(/\b(?:app|router|server|fastify)\.(get|post|put|patch|delete|all)\s*\(\s*['"`]([^'"`]+)['"`]/g)) eps.add(m[1]!.toUpperCase() + " " + m[2]!);
+    for (const m of t.matchAll(/@(?:app|router)\.(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g)) eps.add(m[1]!.toUpperCase() + " " + m[2]!);
+    for (const m of t.matchAll(/@app\.route\s*\(\s*['"]([^'"]+)['"]/g)) eps.add("ROUTE " + m[1]!);
+    for (const m of t.matchAll(/\bfetch\s*\(\s*['"`]([^'"`]*?(?:\/api|https?:\/\/)[^'"`]*)['"`]/g)) eps.add("FETCH " + m[1]!.replace(/\$\{[^}]+\}/g, ":param").slice(0, 120));
+    for (const m of t.matchAll(/pathname\s*===?\s*['"](\/[^'"]*)['"]/g)) eps.add("PATH " + m[1]!);
+    for (const m of t.matchAll(/\b(?:rota|path|caminho|route)\s*===?\s*['"](\/[^'"]*)['"]/g)) eps.add("PATH " + m[1]!);
+    for (const m of t.matchAll(/\.match\(\s*\/(\^\\\/[^/]+(?:\\\/[^/]+)*)\//g)) eps.add("PATH-REGEX /" + m[1]!.replace(/\\\//g, "/").replace(/^\^\//, ""));
+    for (const m of t.matchAll(/Tool\(name\s*=\s*['"]([^'"]+)['"]/g)) eps.add("MCP-TOOL " + m[1]!);
   }
   return [...eps].sort();
 }
@@ -64,7 +65,7 @@ async function buscarComRetry(url: string, tentativas = 3, timeoutMs = 120): Pro
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      return await r.json();
+      return (await r.json()) as Record<string, unknown>;
     } catch (e) {
       ultimoErro = e;
     }
@@ -131,7 +132,7 @@ describe("A132 contrato de dados", () => {
       } else if (esperado.tipo === "tabela") {
         const linhas = bruto.trim().split(/\r?\n/);
         const delim = rel.endsWith(".tsv") ? "\t" : ",";
-        expect(linhas[0].split(delim).slice(0, 40), rel).toEqual(esperado.colunas);
+        expect(linhas[0]!.split(delim).slice(0, 40), rel).toEqual(esperado.colunas);
         expect(linhas.length - 1, rel).toBeGreaterThanOrEqual(esperado.linhas_min ?? 0);
       }
     }
