@@ -49,6 +49,7 @@
     "check:console": "node scripts/check-console.mjs",
     "demo": "npm run build && node dist/http-server.js",
     "lint": "eslint src scripts examples",
+    "design-lint": "node scripts/design-lint.mjs",
     "start": "node dist/cli.js serve",
     "start:http": "node dist/http-server.js",
     "test": "vitest run",

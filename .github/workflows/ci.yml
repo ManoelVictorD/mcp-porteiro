@@ -46,6 +46,9 @@ jobs:
         with:
           node-version: "24.24.0"
           cache: npm
+
+      - name: Lint de design (A160, tokens)
+        run: npm run design-lint
       - name: Instalar dependências
         run: npm ci --ignore-scripts
       - name: Build
