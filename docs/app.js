@@ -184,6 +184,12 @@ async function recordAudit(tool, decision, reason, argKeys) {
 
 function renderTools() {
   const tbody = $("tabela-ferramentas");
+  // AUD-04 (2026-12-22): o index.html já traz as 5 linhas
+  // pré-renderizadas; adotar esse DOM em vez de preenchê-lo após a
+  // primeira pintura elimina o deslocamento das seções seguintes
+  // (CLS 0,152 em 768px medido na auditoria). A construção abaixo
+  // segue como reserva para tbody vazio.
+  if (tbody.children.length > 0) return;
   tbody.replaceChildren();
   for (const tool of UPSTREAM_TOOLS) {
     const clean = sanitize(tool.description);

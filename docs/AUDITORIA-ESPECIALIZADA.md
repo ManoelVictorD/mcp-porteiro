@@ -89,3 +89,34 @@ Correção das classes `wf-codeql-linguagens` e `gh-workflows-ativos` da auditor
 | AUD-09 Cético | PASSA | Diff conferido arquivo a arquivo contra o HEAD sincronizado; nenhum gate enfraquecido; CI@HEAD e alertas relidos ao vivo após o push |
 
 AUD PASSA — Onda G5, 2026-12-19.
+
+## AUD-04 — CLS da tabela de ferramentas corrigido — 2026-12-22
+
+Auditoria especializada de 2026-12-22 05:30 (-03), AUD-04 reprovou por
+CLS acima de 0,1 servindo o snapshot local: 0,152 em 768px, fontes
+`SECTION.cartao` e `TH`. Causa diagnosticada: o `docs/index.html`
+nascia com `<tbody id="tabela-ferramentas">` vazio e as 5 linhas eram
+preenchidas pelo JS depois da primeira pintura, empurrando as seções
+seguintes já pintadas.
+
+Correção na mesma passada: as 5 linhas pré-renderizadas no
+`docs/index.html` (descrição original, descrição higienizada e decisão
+de cada ferramenta) e `docs/app.js` adotando esse DOM em vez de
+remontá-lo; a construção segue como reserva para tbody vazio. O painel
+local (`src/public/`) busca dados da API do proxy em tempo real, sem
+estado inicial fixo para pré-renderizar. Regressão nomeada pelo erro
+em `src/__tests__/cls-estado-inicial.test.ts`: trava as 5 linhas, as
+decisões (2 expostas, 3 ocultas), a sincronia com `UPSTREAM_TOOLS` e a
+adoção no app.js.
+
+Evidência local servida (Chromium headless, snapshot sem
+interceptação), CLS antes → depois: 320px 0 → 0; 390px 0 → 0; 768px
+0,152 (auditoria; 0,107 na re-medição desta passada) → 0; 1024px
+0,099 → 0; 1440px 0,053 → 0; 1920px 0 → 0. Overflow horizontal zero
+nas seis larguras, axe sem critical/serious, console sem erros.
+Suíte `npm test` 124/124 verde, lint, typecheck, design-lint e
+format-check verdes.
+
+| Auditor | Veredito | Evidência 2026-12-22 |
+|---|---|---|
+| AUD-04 Acessibilidade/performance | PASSA | CLS 0 em 320/390/768/1024/1440/1920 após pré-render das linhas da tabela; overflowX 0; axe sem critical/serious; console limpo; regressão em `src/__tests__/cls-estado-inicial.test.ts` |
