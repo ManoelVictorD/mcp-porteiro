@@ -4,3 +4,36 @@
 :root{color-scheme:light dark}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Cores forcadas (ESP-16): permitido, negado e bloqueado nao dependem so da cor do selo ou do ponto; permitido ganha borda cheia, negado borda tracejada e bloqueado borda forte com peso. */
+@media (forced-colors: active) {
+  body { background: Canvas; color: CanvasText; }
+  a { color: LinkText; }
+  button, input[type="button"], input[type="submit"] {
+    background: ButtonFace; color: ButtonText;
+    border: 1px solid ButtonText; box-shadow: none; }
+  button:disabled, input:disabled, select:disabled {
+    color: GrayText; border-color: GrayText; }
+  input, select, textarea { background: Field; color: FieldText;
+    border: 1px solid ButtonText; }
+  input[type="checkbox"], input[type="radio"], input[type="range"] {
+    accent-color: Highlight; }
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .skip-link, .pular { background: Canvas; color: LinkText;
+    border: 1px solid CanvasText; }
+  ::selection { background: Highlight; color: HighlightText; }
+  .cartao, .resultado, .explicacao, .numeros div { background: Canvas;
+    color: CanvasText; border: 1px solid CanvasText; box-shadow: none; }
+  .selo, .pill, .rotulo { border: 1px solid CanvasText; }
+  .permitido, .sim, .ok { border: 1px solid CanvasText; font-weight: bold; }
+  .negado, .nao { border: 1px dashed CanvasText; font-weight: bold; }
+  .bloqueado, .alerta { border: 2px solid Highlight; font-weight: bold; }
+  .aviso { border: 2px solid Highlight; }
+  .vazio { border: 1px dashed CanvasText; }
+  .ponto { background: CanvasText; border: 1px solid CanvasText; }
+  .botao-github, .atalho { background: ButtonFace; color: ButtonText;
+    border: 1px solid ButtonText; }
+  [aria-pressed="true"], [aria-selected="true"] { background: Highlight;
+    color: HighlightText; border: 2px solid Highlight; font-weight: bold; }
+  th, td { border: 1px solid CanvasText; }
+}
