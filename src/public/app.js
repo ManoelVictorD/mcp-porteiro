@@ -1,7 +1,7 @@
 /* Painel do mcp-porteiro — sem dependência externa, sem log de console.
    Busca política, ferramentas, métricas e auditoria da ponte local
    (/api/*) e renderiza tudo com textContent (nunca innerHTML com dado
-   da rede — o dado da auditoria é tratado como não confiável). */
+   da rede, o dado da auditoria é tratado como não confiável). */
 
 "use strict";
 
@@ -52,8 +52,8 @@ async function carregarTudo() {
     const cadeia = audit.chain || {};
     $("metrica-cadeia").textContent = cadeia.ok ? "íntegra" : "QUEBRADA";
     $("nota-cadeia").textContent = cadeia.ok
-      ? `Cadeia de auditoria íntegra — ${cadeia.checked} entrada(s) verificada(s).`
-      : `Cadeia de auditoria QUEBRADA — ${cadeia.error || "verificação falhou"}.`;
+      ? `Cadeia de auditoria íntegra, ${cadeia.checked} entrada(s) verificada(s).`
+      : `Cadeia de auditoria QUEBRADA, ${cadeia.error || "verificação falhou"}.`;
 
     const corpoFerramentas = document.querySelector("#tabela-ferramentas tbody");
     corpoFerramentas.replaceChildren();
@@ -64,7 +64,7 @@ async function carregarTudo() {
       tr.appendChild(el("td", tool.name));
       tr.appendChild(el("td", tool.description));
       const td = document.createElement("td");
-      td.appendChild(tool.sanitized ? pill("sim — higienizada", "sim") : pill("não", "nao"));
+      td.appendChild(tool.sanitized ? pill("sim, higienizada", "sim") : pill("não", "nao"));
       if (tool.sanitized && tool.removedCategories) {
         td.appendChild(document.createElement("br"));
         td.appendChild(el("small", `removido: ${tool.removedCategories.join(", ")}`));
@@ -92,7 +92,7 @@ async function carregarTudo() {
       const detalhe = document.createElement("p");
       detalhe.appendChild(el("strong", `${nome}: `));
       detalhe.appendChild(document.createTextNode(
-        `escopos ${regra.scopes.join(", ")} (teto ${regra.maxScope || "—"}), ` +
+        `escopos ${regra.scopes.join(", ")} (teto ${regra.maxScope || "-"}), ` +
         `${regra.rateLimitPerMinute}/min, caminhos ${regra.allowedPaths.length ? regra.allowedPaths.join(", ") : "nenhum"}, ` +
         `hosts ${regra.allowedHosts.length ? regra.allowedHosts.join(", ") : "nenhum"}. ${regra.reason || ""}`,
       ));
@@ -107,18 +107,18 @@ async function carregarTudo() {
       const tr = document.createElement("tr");
       tr.appendChild(el("td", entrada.seq));
       tr.appendChild(el("td", formatarHora(entrada.ts)));
-      tr.appendChild(el("td", entrada.tool || "—"));
+      tr.appendChild(el("td", entrada.tool || "-"));
       const tdDecisao = document.createElement("td");
       tdDecisao.appendChild(pill(entrada.decision, entrada.decision));
       tr.appendChild(tdDecisao);
       tr.appendChild(el("td", entrada.reason));
-      tr.appendChild(el("td", entrada.hash ? `${entrada.hash.slice(0, 12)}…` : "—"));
+      tr.appendChild(el("td", entrada.hash ? `${entrada.hash.slice(0, 12)}…` : "-"));
       corpoAuditoria.appendChild(tr);
     }
   } catch {
     estado.classList.remove("ok");
     estado.removeAttribute("aria-busy");
-    $("estado-texto").textContent = "Erro: porteiro fora do ar — verifique o servidor local e recarregue";
+    $("estado-texto").textContent = "Erro: porteiro fora do ar, verifique o servidor local e recarregue";
   }
 }
 
@@ -145,14 +145,14 @@ async function simular(ferramenta, argumentos) {
       caixa.classList.add("permitido");
       const blocos = (data.result && data.result.content) || [];
       const textos = blocos.filter((b) => b.type === "text").map((b) => b.text).join("\n");
-      caixa.textContent = `PERMITIDA${data.redactions ? ` — ${data.redactions} redação(ões) de segredo na resposta` : ""}\n${textos}`;
+      caixa.textContent = `PERMITIDA${data.redactions ? `, ${data.redactions} redação(ões) de segredo na resposta` : ""}\n${textos}`;
     } else {
       caixa.classList.add("bloqueado");
-      caixa.textContent = `BLOQUEADA — ${data.reason || "negada pelo porteiro"}`;
+      caixa.textContent = `BLOQUEADA, ${data.reason || "negada pelo porteiro"}`;
     }
   } catch {
     caixa.classList.add("bloqueado");
-    caixa.textContent = "Falha ao falar com o porteiro — verifique o servidor local.";
+    caixa.textContent = "Falha ao falar com o porteiro, verifique o servidor local.";
   }
   await carregarTudo();
 }

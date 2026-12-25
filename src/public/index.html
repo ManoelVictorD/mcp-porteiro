@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mcp-porteiro — Painel do Porteiro</title>
+<title>mcp-porteiro: Painel do Porteiro</title>
 <meta name="description" content="Painel do mcp-porteiro: allowlist, chamadas permitidas e bloqueadas, auditoria com hash chain.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="elevacao-a11y.css">
 <meta property="og:title" content="mcp-porteiro">
-<meta property="og:description" content="Proxy MCP com allowlist de ferramentas, teto de escopos, validação de argumentos e auditoria com hash chain — o porteiro entre o agente de IA e os servidores MCP.">
+<meta property="og:description" content="Proxy MCP com allowlist de ferramentas, teto de escopos, validação de argumentos e auditoria com hash chain, o porteiro entre o agente de IA e os servidores MCP.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 </head>
@@ -26,7 +26,7 @@
   </div>
   <div class="estado" id="estado" role="status" aria-busy="true">
     <span class="ponto" aria-hidden="true"></span>
-    <span id="estado-texto">Carregando — conectando ao porteiro…</span>
+    <span id="estado-texto">Carregando, conectando ao porteiro…</span>
   </div>
 </header>
 
@@ -34,11 +34,11 @@
   <section class="cartao resumo" aria-labelledby="titulo-resumo">
     <h2 id="titulo-resumo">Resumo da guarda</h2>
     <div class="numeros">
-      <div class="numero"><span class="valor" id="metrica-total">—</span><span class="rotulo">chamadas avaliadas</span></div>
-      <div class="numero ok"><span class="valor" id="metrica-permitidos">—</span><span class="rotulo">permitidas</span></div>
-      <div class="numero negado"><span class="valor" id="metrica-bloqueados">—</span><span class="rotulo">bloqueadas</span></div>
-      <div class="numero alerta"><span class="valor" id="metrica-ultima-hora">—</span><span class="rotulo">bloqueios na última hora</span></div>
-      <div class="numero"><span class="valor" id="metrica-cadeia">—</span><span class="rotulo">cadeia de auditoria</span></div>
+      <div class="numero"><span class="valor" id="metrica-total">-</span><span class="rotulo">chamadas avaliadas</span></div>
+      <div class="numero ok"><span class="valor" id="metrica-permitidos">-</span><span class="rotulo">permitidas</span></div>
+      <div class="numero negado"><span class="valor" id="metrica-bloqueados">-</span><span class="rotulo">bloqueadas</span></div>
+      <div class="numero alerta"><span class="valor" id="metrica-ultima-hora">-</span><span class="rotulo">bloqueios na última hora</span></div>
+      <div class="numero"><span class="valor" id="metrica-cadeia">-</span><span class="rotulo">cadeia de auditoria</span></div>
     </div>
     <p class="nota" id="nota-cadeia">A cadeia de auditoria é verificada a cada atualização do painel.</p>
   </section>
@@ -84,8 +84,8 @@
   </section>
 
   <section class="cartao" aria-labelledby="titulo-auditoria">
-    <h2 id="titulo-auditoria">Auditoria — últimas decisões</h2>
-    <p class="explicacao">Cada linha tem hash encadeado à anterior. Valores de argumentos nunca aparecem aqui — só as chaves e o tamanho.</p>
+    <h2 id="titulo-auditoria">Auditoria: últimas decisões</h2>
+    <p class="explicacao">Cada linha tem hash encadeado à anterior. Valores de argumentos nunca aparecem aqui, só as chaves e o tamanho.</p>
     <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de auditoria (rolável)"><table id="tabela-auditoria">
       <thead><tr><th>#</th><th>Hora</th><th>Ferramenta</th><th>Decisão</th><th>Motivo</th><th>Hash</th></tr></thead>
       <tbody></tbody>
@@ -96,7 +96,7 @@
 </main>
 
 <footer>
-  <p>mcp-porteiro 1.0.0 — proxy MCP local. Nada aqui sai desta máquina: a auditoria é um arquivo JSONL com hash chain, sem dado sensível.</p>
+  <p>mcp-porteiro 1.0.0, proxy MCP local. Nada aqui sai desta máquina: a auditoria é um arquivo JSONL com hash chain, sem dado sensível.</p>
 </footer>
 
 <script src="app.js"></script>
