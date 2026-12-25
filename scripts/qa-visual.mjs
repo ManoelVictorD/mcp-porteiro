@@ -259,7 +259,7 @@ try {
 
   const htmlInicial = await (await fetch(url)).text();
   checa("estado carregando (loading) no HTML inicial",
-    htmlInicial.includes("Carregando — conectando ao porteiro"));
+    htmlInicial.includes("Carregando, conectando ao porteiro"));
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForFunction(
     () => document.getElementById("estado-texto")?.textContent.includes("Porteiro de plantão"),

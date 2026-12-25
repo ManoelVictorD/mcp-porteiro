@@ -2,6 +2,12 @@
 
 Formato: `tipo(escopo): descrição` (commits convencionais). Versão SemVer.
 
+## Não lançado
+
+- Fechamento da auditoria quíntupla de 2026-12-25: a afirmação do estado
+  carregando no QA visual passa a esperar o texto vigente da interface,
+  com vírgula, sem reverter a remoção do travessão e sem afrouxar o gate.
+
 ## Não lançado — auditoria quíntupla 14/12/2026
 ### Segurança
 - hono atualizado para a linha corrigida (override `^4.13.26`, GHSA-fchq-xxfc-3c5m), fechando o alerta do Dependabot.
