@@ -14,10 +14,10 @@ function politica(ferramenta: string, escopo: string, teto: string) {
 }
 
 describe("porteiro em 29/12/2026", () => {
-  it("rajada paralela sobre a mesma chave para exatamente no teto", async () => {
+  it("rajada paralela sobre a mesma chave para exatamente no teto", () => {
     const limite = new RateLimiter(60_000, () => 1_000_000);
-    const resultados = await Promise.all(
-      Array.from({ length: 25 }, async () => limite.check("ler_arquivo", 5)),
+    const resultados = Array.from({ length: 25 }, () =>
+      limite.check("ler_arquivo", 5),
     );
     expect(resultados.filter((r) => r.allowed)).toHaveLength(5);
     expect(limite.count("ler_arquivo")).toBe(5);
