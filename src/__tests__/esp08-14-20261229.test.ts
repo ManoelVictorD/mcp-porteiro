@@ -5,7 +5,7 @@ import { parsePolicy, PolicyError } from "../policy.js";
 
 function politica(ferramenta: string, escopo: string, teto: string) {
   return {
-    version: 1, defaultDeny: true, maxResponseBytes: 4096, upstreamTimeoutMs: 5000,
+    version: 1, upstream: "upstream-de-teste", defaultDeny: true, maxResponseBytes: 4096, upstreamTimeoutMs: 5000,
     tools: { [ferramenta]: {
       scopes: [escopo], maxScope: teto, args: {}, allowedPaths: [], allowedHosts: [],
       maxArgsBytes: 1024, rateLimitPerMinute: 5, reason: "escopo de teste de 29/12",
