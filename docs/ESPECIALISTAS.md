@@ -130,3 +130,30 @@ Veredito ESP-01: PASSA nesta passada, amarrado ao HEAD base `5d165f331eaa104973f
 ## ESP-01 Produto, passada de 28/12/2026
 
 Base relida no remoto antes da edição: `5a0a95056ba1` (`5a0a95056ba1f89b4b27dd1aaf63090e773f5747`). Aplicado em `docs/PRODUTO.md`, preservando tudo o que existia: teste de porta falsa com funcionalidade candidata específica deste produto, ponto de entrada honesto, hipótese e limiar de decisão definidos antes da exposição, registro do resultado declarado como não executado até a janela rodar e retirada da porta ao fim da janela; e sensibilidade de preço de Van Westendorp com conceito precificado e unidade de cobrança declarados antes da coleta, as quatro perguntas abertas, critério para resposta inválida, curvas acumuladas e faixa aceitável entre o ponto de barateza marginal e o ponto de encarecimento marginal, com ponto de indiferença e ponto ótimo só como referência de percepção e decisão cruzada com custo, margem e teste real de compra. Nenhum número, usuário, métrica, amostra ou preço inventado como fato; estimativa declarada como estimativa e coleta não executada registrada como tal. Vereditos existentes das demais disciplinas preservados sem alteração.
+
+## 29/12/2026: o porteiro sob ESP-08 a ESP-14
+
+HEAD base `7cec2966918919b2a842f96bf46ef14bc3dc2f44`. Este proxy é onde
+escopo, limite e auditoria se encontram, e foi por aí que a passada entrou.
+
+1. ESP-08, N/A. O molde em `docs/DESKTOP.md` não é superfície: não há
+   Electron, janela ou preload neste repositório, buscado em código e
+   dependências.
+2. ESP-09, N/A. Nenhum firmware ou dispositivo; resiliência de energia e
+   senha única de aparelho não têm onde morar.
+3. ESP-10, PASSA. Capacidade do proxy declarada em `docs/SLO.md` pelos
+   tetos reais de IP, corpo, timeout e ferramenta; sem Kubernetes, o
+   orçamento de interrupção de pods é N/A nomeado.
+4. ESP-11, PASSA. Rajada paralela sobre a mesma chave para no teto exato
+   sem contaminar outra ferramenta, e o comportamento de parâmetro
+   duplicado na consulta de auditoria fica registrado em teste, primeiro
+   valor com teto do servidor por cima.
+5. ESP-12, PASSA. Dois escopos provados: leitura não vira escrita trocando
+   o identificador da ferramenta, teto de escopo menor que o escopo listado
+   reprova na carga da política, e a release tem verificação em
+   `SECURITY.md`.
+6. ESP-13, PASSA. Prazo e eliminação da auditoria e ausência de risco alto
+   fundamentada em `PRIVACY.md`.
+7. ESP-14, PASSA. Caso de uso do agente com política válida, caminho
+   relativo como erro provável e política incompleta como exceção, em
+   `src/__tests__/esp08-14-20261229.test.ts`.

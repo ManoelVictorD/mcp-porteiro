@@ -50,3 +50,11 @@ têm correção priorizada em até 24h após a confirmação.
 
 A correção é publicada junto com o aviso. Quem reporta é creditado no
 `CHANGELOG.md`, salvo pedido em contrário.
+
+## Verificação da versão do porteiro (29/12/2026, SSDF PS.2)
+
+Cada release por tag SemVer acompanha `sbom.spdx.json` atestado no workflow
+de release. Antes de colocar o proxy entre agente e servidor, confira:
+`gh attestation verify sbom.spdx.json --repo ManoelVictorD/mcp-porteiro`.
+Falha de atestação significa não instalar. O processo de assinatura é
+revisto a cada rotação, incluindo quem pode disparar a release por tag.
