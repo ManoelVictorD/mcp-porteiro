@@ -19,3 +19,7 @@ recusa auditada em vez de fila infinita, e a perda do processo fecha a porta
 sem expor o upstream, que é o estado seguro deste produto. Não há
 Kubernetes, Deployment ou réplica no repositório, buscado em 29/12/2026,
 logo PodDisruptionBudget é N/A por superfície inexistente.
+
+## Quando chamar uma pessoa (ESP-20, 2026-12-30)
+
+Chamar uma pessoa neste proxy pede três fatos simultâneos. Primeiro, urgência: ferramenta fora da allowlist exposta, argumento perigoso aceito ou trilha de auditoria quebrada enquanto o agente segue chamando. Segundo, ação possível: quem atender consegue fechar a porta, revogar o token, trocar a política ou parar o upstream na hora. Terceiro, impacto visível: o efeito aparece para o dono do agente como ação executada, dado saindo ou registro que não prova mais nada. Recusa correta demais, painel lento e baseline visual divergente não chamam ninguém; são ajuste registrado, porque a fronteira continuou fechada.

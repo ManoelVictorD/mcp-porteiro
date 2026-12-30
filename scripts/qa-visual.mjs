@@ -263,7 +263,8 @@ try {
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForFunction(
     () => document.getElementById("estado-texto")?.textContent.includes("Porteiro de plantão"),
-    null, { timeout: 20000, polling: 500 }).catch(() => {});
+    null, { timeout: 20000, polling: 500 })
+    .catch((e) => console.warn(`aviso qa-visual: porteiro não declarou plantão a tempo (${e.message}); o texto lido a seguir reprova se estiver errado`));
   const estadoTexto = await page.evaluate(() =>
     document.getElementById("estado-texto")?.textContent || "(sem #estado-texto)");
   checa(`carregando resolvido: porteiro de plantão (atual: ${estadoTexto})`,

@@ -136,7 +136,7 @@ def ids_renderizados(raiz: Path, cache: dict) -> set:
                     texto = (Path(dirpath) / nome).read_text(
                         encoding="utf-8", errors="ignore"
                     )
-                except OSError:
+                except OSError:  # arquivo ilegível pulado de proposito: sem texto, sem id para conferir
                     continue
                 achados |= {a.lower() for a in RE_ID.findall(texto)}
                 achados |= {
