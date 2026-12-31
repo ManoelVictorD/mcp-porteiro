@@ -142,3 +142,32 @@ Hipótese declarada antes da coleta: o perfil pronto revisado pesa mais que a po
 Amostra alvo: estimativa de planejamento: 30 pessoas válidas do perfil acima, antes de ler qualquer utilidade. É estimativa de planejamento declarada como estimativa, não contagem de gente já ouvida.
 Leitura, só depois da coleta: utilidades parciais por nível de cada atributo e importância relativa de cada atributo calculadas das escolhas, com a incerteza declarada ao lado. Simulação de perfil novo só dentro dos níveis testados, nunca extrapolando nível que ninguém escolheu. A decisão final cruza utilidade e importância com custo de construir e manter cada nível e com teste real de compra, porque escolha declarada em tarefa não é compra.
 Registro: análise NÃO executada até 30/12/2026, sem coleta, sem respondente e sem utilidade calculada. Nenhum número de demanda, preferência ou preço é afirmado aqui. Quando a coleta rodar, amostra real, tarefas aplicadas, utilidades parciais, importância relativa, simulações dentro dos níveis testados e a decisão tomada entram nesta seção, e a hipótese acima é conferida contra o resultado.
+
+## Priorização MoSCoW por prazo fixo, 31/12/2026
+
+Prazo fechado nomeado: o proxy local entre agente e servidores MCP impondo a política em tempo de chamada, com demonstração conferível, fechado em cinco semanas contadas da abertura do ciclo de entrega. A data desse marco não se move quando o trabalho aperta; quem cede é o escopo, rebaixando ou cortando requisito pelas categorias abaixo. Nenhuma data de cliente, demanda, usuário, métrica ou preço é afirmada aqui como fato: o marco é a entrega do próprio produto, e a classificação vale para esse prazo.
+
+Repartição do esforço do prazo: Must Have com 57 por cento, abaixo do teto de sessenta por cento; Should Have com 23 por cento; Could Have com 20 por cento, em torno de vinte por cento como contingência que absorve atraso sem tocar no núcleo. Must Have só entra quando, sem o item, a entrega perde o sentido ou fica ilegal, insegura ou inviável.
+
+### Must Have, sem o qual a entrega não sai neste prazo
+
+- lista de ferramentas permitidas com negação por padrão, fora da lista o agente nem enxerga a ferramenta: sem negação por padrão qualquer ferramenta nova do servidor entra sem aprovação, e o porteiro vira enfeite.
+- validação de argumentos e varredura de segredo, caminho sensível e endereço externo antes de repassar a chamada: é por argumento legítimo que o segredo sai; sem essa conferência o vazamento passa pela porta da frente.
+- auditoria das chamadas negadas e permitidas com cadeia de hashes evidente a adulteração: sem registro íntegro ninguém prova depois o que o agente tentou fazer, e a imposição perde a prova.
+
+### Should Have, importante e cortável se o prazo apertar
+
+- higienização da descrição da ferramenta removendo instrução escondida antes de o agente ler: fecha o envenenamento de descrição, embora a lista permitida já limite o estrago.
+- teto de escopo declarado por ferramenta, separando leitura de escrita e de execução: impede leitura virar deleção, sem ser condição para a negação básica funcionar.
+
+### Could Have, contingência em torno de vinte por cento do esforço
+
+- limite de chamadas por ferramenta por minuto com negação registrada: contém abuso em laço do agente e usa a contingência do prazo se sobrar folga.
+- política de partida pronta para equipe copiar e ajustar: acelera a adoção, mas a política escrita à mão já impõe o limite.
+
+### Won't Have this time, exclusão registrada para este prazo
+
+- proxy hospedado em nuvem recebendo as chamadas de agentes de terceiros: exclusão registrada para este prazo: concentrar chamada alheia em nuvem cria alvo e responsabilidade que o ciclo não comporta, e o porteiro é local por desenho.
+- decisão automática de liberar ferramenta nova sem registro de quem aprovou: exclusão registrada para este prazo: liberar sem dono apaga a responsabilidade pela aprovação, que é o coração da política.
+
+Se a validação de argumentos consumir o ciclo, saem limite de chamadas e política pronta antes de qualquer corte na negação por padrão, com a data do marco intacta. Reclassificação exige registro datado nesta seção, e item excluído não retorna de forma informal.
