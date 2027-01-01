@@ -171,3 +171,43 @@ Repartição do esforço do prazo: Must Have com 57 por cento, abaixo do teto de
 - decisão automática de liberar ferramenta nova sem registro de quem aprovou: exclusão registrada para este prazo: liberar sem dono apaga a responsabilidade pela aprovação, que é o coração da política.
 
 Se a validação de argumentos consumir o ciclo, saem limite de chamadas e política pronta antes de qualquer corte na negação por padrão, com a data do marco intacta. Reclassificação exige registro datado nesta seção, e item excluído não retorna de forma informal.
+
+## Pontuação RICE e OKR, 01/01/2027
+
+### Pontuação RICE das iniciativas candidatas (A198)
+
+Auditar o servidor não basta quando o agente obedece descrição envenenada e vaza segredo por argumento legítimo. As candidatas do proxy foram pontuadas pelo quanto fecham a chamada em tempo real sem apagar a responsabilidade de quem aprova.
+
+Período nomeado: trimestre. Alcance em instalações estimadas no cenário de planejamento: número declarado como estimativa de planejamento para comparar candidatas, nunca métrica de usuário, demanda ou receita afirmada como fato, porque não há medição de uso registrada neste documento. Impacto por pessoa na escala fixa de 3 maciço, 2 alto, 1 médio, 0,5 baixo e 0,25 mínimo. Confiança em 100, 80 ou 50 por cento conforme a evidência da estimativa. Esforço total de produto, design e engenharia em pessoas-mês, com mínimo de meio mês. Fórmula refeita em cada linha: pontuação igual a alcance vezes impacto vezes confiança, dividido pelo esforço.
+
+| Iniciativa candidata | Alcance estimado | Impacto | Confiança | Esforço em pessoas-mês | Pontuação RICE |
+|---|---|---|---|---|---|
+| políticas por agente, com lista de ferramentas permitidas diferente por cliente | 450 | 2 | 80 por cento | 2 | 360 |
+| exportação da auditoria em formato SIEM, em JSON e syslog, com a cadeia de hashes | 380 | 1 | 80 por cento | 1 | 304 |
+| autenticação por token no transporte HTTP com registro fechado de cliente | 600 | 3 | 50 por cento | 3 | 300 |
+| suporte a resources e prompts sob a mesma negação por padrão das ferramentas | 700 | 2 | 50 por cento | 2,5 | 280 |
+| modo de negação com aprovação humana para chamada sensível registrada | 520 | 2 | 50 por cento | 2 | 260 |
+
+Motivo de cada estimativa, na mesma ordem da tabela:
+
+- políticas por agente, com lista de ferramentas permitidas diferente por cliente: agente de leitura e agente de escrita não merecem a mesma porta.
+- exportação da auditoria em formato SIEM, em JSON e syslog, com a cadeia de hashes: tentativa negada precisa entrar no monitoramento que a equipe já usa.
+- autenticação por token no transporte HTTP com registro fechado de cliente: HTTP sem identidade de cliente é a brecha que o desenho local ainda carrega.
+- suporte a resources e prompts sob a mesma negação por padrão das ferramentas: superfície fora do porteiro é caminho livre para instrução escondida.
+- modo de negação com aprovação humana para chamada sensível registrada: chamada rara e perigosa merece olho humano, não liberação automática.
+
+Ordenação resultante: 1º políticas por agente, com lista de ferramentas permitidas diferente por cliente (360); 2º exportação da auditoria em formato SIEM, em JSON e syslog, com a cadeia de hashes (304); 3º autenticação por token no transporte HTTP com registro fechado de cliente (300); 4º suporte a resources e prompts sob a mesma negação por padrão das ferramentas (280); 5º modo de negação com aprovação humana para chamada sensível registrada (260). Limiar de corte deste ciclo: pontuação de 295 ou mais entra no próximo ciclo, o que seleciona 3 de 5 candidatas; abaixo do limiar, a iniciativa fica na fila e só sobe com estimativa nova registrada. A ordem não é regra rígida diante de dependência obrigatória ou item indispensável: item fora da ordem exige motivo escrito e datado nesta seção, e a tabela é reavaliada quando qualquer estimativa mudar.
+
+### OKR do ciclo (A202)
+
+O rumo deste ciclo é o agente só fazer o que a política permite, e toda tentativa fora dela ficar provada em registro íntegro. Liberar ferramenta nova sem dono registrado destrói o objetivo, mesmo que a chamada seja inocente.
+
+Ciclo declarado: primeiro trimestre de 2027. Objetivo qualitativo: agente só executa o que a política permite, e toda tentativa negada fica provada em auditoria íntegra.
+
+Resultados-chave mensuráveis, cada um com valor de partida verificável no estado atual do produto, meta do ciclo e evidência fácil de conferir. Nenhum cliente, demanda ou métrica de uso é inventado como fato: partida é o que o repositório mostra hoje, e meta é compromisso de produto, não promessa a terceiro.
+
+- Resultado-chave 1: superfícies do protocolo sob negação por padrão ou recusa explícita testada. Partida: hoje o porteiro cobre ferramentas, com resources e prompts fora do suporte. Meta: ferramentas, resources e prompts sob a mesma regra, ou recusa explícita provada em teste. Evidência: suíte de chamadas por superfície com veredito esperado.
+- Resultado-chave 2: chamadas negadas e permitidas encadeadas e verificáveis na exportação da auditoria. Partida: auditoria com cadeia de hashes já existe no proxy local. Meta: 100 por cento das chamadas do cenário encadeadas e verificadas na exportação. Evidência: exportação conferida contra a cadeia, registro a registro.
+- Resultado-chave 3: acessos HTTP sem token ou sem cliente registrado recusados antes da ferramenta. Partida: proxy local em 127.0.0.1, com autenticação do agente ainda como evolução documentada. Meta: 100 por cento dos acessos sem credencial válida recusados no conjunto de testes. Evidência: testes de acesso recusado executados no CI.
+
+Conferência ao longo do ciclo registrada e datada nesta seção, sem transformar a lista em lista de tarefas: resultado-chave descreve resultado, não atividade. Ao fim do ciclo, nota de 0 a 1 por resultado a partir da evidência, com média em torno de 0,6 a 0,7 tratada como sinal de ambição saudável e nota cheia repetida tratada como meta pouco ambiciosa para o ciclo seguinte. A nota nunca avalia pessoa.
