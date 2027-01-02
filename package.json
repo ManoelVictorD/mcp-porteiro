@@ -10,7 +10,7 @@
   "description": "Proxy MCP com allowlist de ferramentas, teto de escopos, validação de argumentos e auditoria com hash chain — o porteiro entre o agente de IA e os servidores MCP.",
   "devDependencies": {
     "@eslint/js": "9.34.0",
-    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "24.3.0",
     "@vitest/coverage-v8": "5.1.2",
